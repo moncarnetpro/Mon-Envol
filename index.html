@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e5a61">
+<title>Mon Envol</title>
+<script>try{var t=localStorage.getItem('env_theme');if(t)document.documentElement.dataset.theme=JSON.parse(t)}catch(e){}</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon Envol">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encourageant, simple, entre marraine et filleule
+   IDEA: un carnet de route sur 30 jours, une page par jour, qu'on coche
+   PICTURE: l'anneau de progression doré en tête, puis le jour en cours ouvert
+   COLOUR and TYPE: bleu canard, blanc, doré ; Marcellus + Nunito Sans
+   LAYOUT: une colonne, semaines en onglets défilants */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1d20);--card:light-dark(#ffffff,#10292d);--soft:light-dark(#eef5f5,#14353a);
+--ink:light-dark(#13282b,#e8f1f1);--mute:light-dark(#5a6f72,#9fb7b9);--line:light-dark(#d8e4e4,#24474c);
+--hl:light-dark(#0e5a61,#9fd8dd);--gold:#c8a24c;--gold2:light-dark(#8a6a1f,#e2c374)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+header{background:linear-gradient(160deg,#12707a,#073539);color:#fff;padding:18px max(5vw,16px) 26px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+header .wrap{padding:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#f1dfb0}
+.theme{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:6px 12px;font:600 13px "Nunito Sans",system-ui,sans-serif;min-height:40px;cursor:pointer}
+.theme svg{width:18px;height:18px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:16px}
+.ring{width:118px;height:118px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring b{font:400 34px Marcellus,serif;color:#f3dc9a;display:block}
+.ring small{font-size:12px;color:#cfe3e4}
+header h1{font-size:clamp(30px,7vw,42px)}
+header p{margin:6px 0 0;color:#cfe3e4;font-size:15px}
+.today{margin-top:14px;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;font-size:15px;color:#e3eeee;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.today b{color:#f3dc9a}
+.today input{width:auto;min-height:38px;padding:4px 10px;border-radius:10px;border:0;font:15px "Nunito Sans",system-ui,sans-serif}
+.weeks{display:flex;gap:8px;overflow-x:auto;padding:16px 0 6px;scrollbar-width:none}
+.weeks button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px "Nunito Sans",system-ui,sans-serif;min-height:42px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.weeks button.on{background:#0e5a61;border-color:#0e5a61;color:#fff}
+.weeks .ok{color:var(--gold2)}.weeks .on .ok{color:#f3dc9a}
+.wk{display:none}.wk.on{display:block}
+.wkhead{padding:10px 0 4px}.wkhead h2{font-size:26px}.wkhead p{color:var(--mute);margin:4px 0 0}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow:hidden}
+.day.cur{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,162,76,.25)}
+.day>button{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;background:none;color:var(--ink);padding:12px 14px;cursor:pointer;min-height:64px;font:inherit}
+.dn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:400 20px Marcellus,serif;background:var(--soft);color:var(--hl)}
+.day.done .dn{background:linear-gradient(145deg,#f3dc9a,#b38c36);color:#073539}
+.dt{font-weight:700;font-size:17px;line-height:1.25}
+.ds{font-size:13px;color:var(--mute)}
+.chev{color:var(--mute);transition:transform .2s}.day.open .chev{transform:rotate(180deg)}
+.body{display:none;padding:0 14px 14px 74px}
+.day.open .body{display:block}
+.why{color:var(--mute);font-size:15px;margin:0 0 8px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:9px 0;margin:0;font-weight:400;border-top:1px solid var(--line);cursor:pointer}
+.task input{appearance:none;flex:none;width:26px;height:26px;border:2px solid var(--line);border-radius:8px;margin:0;display:grid;place-items:center;cursor:pointer;background:var(--card)}
+.task input:checked{background:#0e5a61;border-color:#0e5a61}
+.task input:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.task input:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.task span{font-size:16px}
+.task.c span{color:var(--mute);text-decoration:line-through}
+.tip{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.tip b{color:var(--gold2)}
+.tip a{color:var(--hl)}
+.card{background:var(--soft);border-radius:16px;padding:16px;margin:16px 0}
+.card h2{font-size:22px;margin-bottom:2px}
+summary{cursor:pointer;list-style:none;min-height:44px}summary::-webkit-details-marker{display:none}
+summary::after{content:"Modifier";float:right;margin-top:-34px;font-size:14px;font-weight:700;color:var(--hl)}details[open] summary::after{content:"Fermer"}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+input,textarea{font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+textarea{min-height:80px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+.cheer{display:none;text-align:center;background:linear-gradient(160deg,#12707a,#073539);color:#fff;border-radius:18px;padding:20px;margin:14px 0}
+.cheer.show{display:block}
+.cheer h3{font-size:26px;color:#f3dc9a}
+.btn{border:0;border-radius:12px;padding:11px 16px;font:700 15px "Nunito Sans",system-ui,sans-serif;cursor:pointer;min-height:46px;background:var(--gold);color:#2a1f05}
+.btn.line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.views{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin:16px 0 0}
+.views button{flex:1;border:0;border-radius:10px;padding:10px 8px;font:700 15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:transparent;cursor:pointer;min-height:46px}
+.views button.on{background:#0e5a61;color:#fff}
+.v{display:none}.v.on{display:block}
+.mgroup h2{font-size:22px;margin:22px 0 4px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:14px}
+.msg h3{font:700 17px "Nunito Sans",system-ui,sans-serif;margin:0}
+.msg .ds{display:block;margin:2px 0 8px}
+.msg textarea{min-height:150px;font-size:15px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn.small{min-height:40px;padding:8px 14px;font-size:14px}
+.msg.flash{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,162,76,.3)}
+.golink{display:inline-flex;margin-top:10px;border:1px solid var(--gold);color:var(--gold2);background:transparent;border-radius:12px;padding:8px 14px;font:700 14px "Nunito Sans",system-ui,sans-serif;cursor:pointer;min-height:42px;align-items:center;gap:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#073539;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.show{opacity:1}
+.ptag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(200,162,76,.18);color:var(--gold2);margin-bottom:6px}
+.pub{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:0 0 0 6px;cursor:pointer;min-height:40px}
+.pub input{width:22px;height:22px;min-height:0;accent-color:#0e5a61}
+.stat1{margin:6px 0;font-weight:700;color:var(--hl)}
+.counters{display:grid;gap:8px}
+.ctr{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px 14px;font-weight:700}
+.cv{display:flex;align-items:center;gap:10px}.cv b{font:400 26px Marcellus,serif;min-width:2ch;text-align:center;color:var(--hl)}
+.cb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:700 22px "Nunito Sans",sans-serif;cursor:pointer}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.bdg{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;color:var(--line);display:grid;justify-items:center;gap:4px}
+.bdg b{color:var(--mute);font-size:15px}.bdg span{font-size:12px;color:var(--mute)}
+.bdg.ok{color:var(--gold);border-color:var(--gold)}.bdg.ok b{color:var(--ink)}
+.enc{margin-top:10px;font-family:Marcellus,Georgia,serif;font-size:18px;color:#f3dc9a;line-height:1.3}
+.views button{font-size:14px;padding:10px 4px}
+.foot{color:var(--mute);font-size:13px;margin:26px 0 30px;text-align:center}
+.foot i{font-family:Marcellus,serif;font-style:normal;color:var(--gold2);font-size:16px;display:block;margin-bottom:6px}
+@media(max-width:520px){.body{padding-left:14px}.ring{width:100px;height:100px}.ring b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}}
+.views{overflow-x:auto;scrollbar-width:none}.views button{flex:1 0 auto;padding:10px 12px}
+.chipset{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chipset label{margin:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-weight:600;font-size:14px;cursor:pointer;min-height:40px}
+.chipset input{width:18px;height:18px;min-height:0;accent-color:#0e5a61}
+.chipset label:has(input:checked){border-color:#0e5a61;background:light-dark(#e3f0f1,#173f44)}
+.bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#c8a24c,#f3dc9a);border-radius:999px}
+.big{font:400 30px Marcellus,serif;color:var(--hl)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.kpis b{display:block;font:400 26px Marcellus,serif;color:var(--ink)}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.addf .full{grid-column:1/-1}
+select{font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.item .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item h4{margin:0;font-size:17px}
+.item small{color:var(--mute);font-size:13px}
+.item .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.item select,.item input{min-height:42px;font-size:15px;padding:8px 10px}
+.x{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;min-width:40px;min-height:40px;border-radius:10px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.filters button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:700 13px "Nunito Sans",system-ui,sans-serif;min-height:38px;cursor:pointer}
+.filters button.on{background:#0e5a61;border-color:#0e5a61;color:#fff}
+.checks{display:flex;gap:14px;margin-top:8px}
+.checks label{margin:0;display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:14px;cursor:pointer;min-height:36px}
+.checks input{width:20px;height:20px;min-height:0;accent-color:#0e5a61}
+details.fiche{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:0 14px}
+details.fiche summary{display:flex;align-items:center;justify-content:space-between;padding:12px 0;font-weight:700;font-size:16px}
+details.fiche summary::after{content:"＋";float:none;margin:0;font-size:20px;color:var(--gold2)}
+details.fiche[open] summary::after{content:"−"}
+details.fiche ul{margin:0 0 14px;padding-left:20px}details.fiche li{margin:4px 0}
+details.fiche p{margin:0 0 10px}
+.fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.fam div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:14px}.fam b{display:block;color:var(--hl)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.empty{text-align:center;color:var(--mute);padding:16px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><span>TEAM SYNERGIE · Grandir ensemble, réussir ensemble.</span><button class="theme" id="b-theme" type="button" aria-label="Changer de thème"></button></div>
+  <div class="hero">
+    <div class="ring" aria-hidden="true">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#c8a24c" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+      <div class="in"><div><b id="pct">0 %</b><small id="cnt">0 étape</small></div></div>
+    </div>
+    <div><h1>Mon Envol</h1><p>Mes 30 premiers jours de conseillère, étape par étape.</p></div>
+  </div>
+  <div class="today"><label for="start" style="margin:0;font-weight:600;color:#e3eeee">J'ai commencé le</label><input type="date" id="start"><span id="dayinfo"></span></div>
+  <p class="enc" id="enc"></p>
+</div></header>
+
+<main class="wrap">
+  <details class="card" id="capbox">
+    <summary><h2>Mon cap</h2><span class="ds">Mon pourquoi, mon objectif, ma marraine</span></summary>
+    <div class="grid2">
+      <div><label for="f-me">Mon prénom (pour signer mes messages)</label><input id="f-me" placeholder="Prénom"></div>
+      <div><label for="f-mar">Ma marraine</label><input id="f-mar" placeholder="Prénom"></div>
+      <div><label for="f-tel">Son numéro</label><input id="f-tel" type="tel" placeholder="06 …"></div>
+    </div>
+    <label for="f-why">J'ai choisi de me lancer parce que…</label><textarea id="f-why"></textarea>
+    <label>Ce que j'aimerais que cette activité m'apporte</label>
+    <div class="chipset" id="apport"></div>
+    <label for="f-goal">Mon objectif à 30 jours</label><textarea id="f-goal" placeholder="Ex. rentabiliser ma mallette, 10 clientes…"></textarea>
+    <label for="f-moti">Ma phrase motivation : quand je doute, je me rappelle que…</label><input id="f-moti">
+    <label for="f-err">L'erreur que je veux éviter en priorité</label><input id="f-err" placeholder="Voir la fiche « Les erreurs à éviter »">
+  </details>
+
+  <div class="views" role="tablist">
+    <button type="button" class="on" data-v="parcours">Parcours</button>
+    <button type="button" data-v="contacts">Contacts</button>
+    <button type="button" data-v="mallette">Mallette</button>
+    <button type="button" data-v="messages">Messages</button>
+    <button type="button" data-v="posts">Posts</button>
+    <button type="button" data-v="stats">Bilan</button>
+  </div>
+
+  <div class="v on" id="v-parcours">
+    <nav class="weeks" id="weeks" aria-label="Semaines"></nav>
+    <div id="cheer" class="cheer" role="status"></div>
+    <div id="content"></div>
+    <div class="mgroup"><h2>Mes fiches repères</h2><p class="why">Les essentiels à relire quand tu as un doute.</p><div id="fiches"></div></div>
+  </div>
+  <div class="v" id="v-contacts"><div id="contacts"></div></div>
+  <div class="v" id="v-mallette"><div id="mallette"></div></div>
+  <div class="v" id="v-messages">
+    <p class="why" style="margin-top:14px">Des messages prêts à copier. Remplace <b>[Prénom]</b> et ce qui est entre crochets, puis adapte avec tes mots : un message personnel marche toujours mieux. Au début, on ne vend pas : on propose une découverte.</p>
+    <div id="msgs"></div>
+  </div>
+  <div class="v" id="v-posts"><div id="posts"></div></div>
+  <div class="v" id="v-stats"><div id="stats"></div></div>
+
+  <p class="foot"><i>Grandir ensemble, réussir ensemble.</i>Tes données restent sur ce téléphone. Un doute ? Appelle ta marraine, c'est elle qui t'accompagne.</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('env_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('env_'+k,JSON.stringify(v))}catch(e){}}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)};
+const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+
+/* ---------- Réglages mallette ---------- */
+let cfg=Object.assign({mallette:160,prix:35,benef:17.5,objectif:10},store.get('cfg',{}));
+
+/* ---------- Parcours ---------- */
+// [titre, pourquoi, tâches, astuce, {msg, fiche, tab}]
+const WEEKS=[
+ {t:'Semaine 1',h:'Je pose les bases',p:'On prend ses marques, on s\'organise, on prépare.',days:[
+  ['Bienvenue et mon pourquoi','Ton pourquoi te portera les jours où tu doutes.',['Je rejoins le groupe de l\'équipe et je me présente en 3 lignes','J\'appelle ma marraine pour notre point de bienvenue','Je remplis « Mon cap » : mon pourquoi, ce que j\'attends, ma phrase motivation'],null,{}],
+  ['Mon point administratif','Je démarre proprement et sereinement.',['Je me connecte à mon back-office Chogan et je note mes identifiants','Je vais dans Gestion fiscale et je remplis le formulaire d\'enregistrement VDI','Je demande de l\'aide à ma marraine si je bloque'],'Si tu as déjà été VDI, tu as peut-être déjà un SIRET : renseigne-le. Le choix entre VDI et micro-entreprise dépend de ton activité : parles-en avec ta marraine.',{fiche:'admin'}],
+  ['Mon objectif : rentabiliser ma mallette','Première mission, simple et claire.',['Je fixe mon objectif de parfums à vendre et ma date dans l\'onglet Mallette','Je fais mon mini-plan : combien de personnes contacter, faire tester, quels partenariats'],null,{tab:'mallette'}],
+  ['Je découvre ma mallette','On conseille mieux ce qu\'on connaît.',['Je sens les parfums et je les classe par famille olfactive','Je choisis mes 5 coups de cœur et je note à qui je les conseillerais'],'Utilise l\'outil parfums de la team (recherche par famille et par ingrédient).',{fiche:'guider'}],
+  ['Ma liste de noms','Pour 10 clientes, il faut contacter bien plus de 10 personnes.',['J\'écris au moins 20 noms dans l\'onglet Contacts (l\'idéal : 30 à 50)','Je choisis 3 à 5 personnes avec qui échanger cette semaine'],'Famille, amies, collègues, anciennes collègues, voisines, mamans de l\'école, copines de copines, clubs, commerçants, contacts Facebook et Instagram…',{tab:'contacts'}],
+  ['Mes outils et mon image','Une jolie vitrine donne confiance.',['J\'installe Mon Carnet Pro et Mon Radar Pro, et j\'enregistre le site Team Synergie','Je mets une photo de profil souriante et une bio simple','Je demande à ma marraine des visuels à mes couleurs'],null,{}],
+  ['Je m\'annonce','Pas besoin d\'être parfaite : il faut commencer.',['Je publie mon post « Je me lance »','Je lis la fiche « Les erreurs à éviter » et je note celle que je veux éviter en priorité','Je fais mon bilan de la semaine 1'],null,{fiche:'erreurs'}]
+ ]},
+ {t:'Semaine 2',h:'Je fais découvrir',p:'Premiers messages, premiers tests, premières ventes.',days:[
+  ['Mes premiers messages','Le but : créer de la curiosité, pas insister.',['J\'envoie un message de découverte à mes 3 à 5 premières personnes','Je mets à jour leur statut dans Contacts'],null,{msg:'decouverte'}],
+  ['Je fais tester ma mallette','Guider plutôt que tout faire sentir.',['Je pose les bonnes questions avant de faire sentir','Je fais sentir 3 ou 4 parfums maximum, choisis selon ses goûts','Je note son parfum préféré dans Contacts'],null,{fiche:'guider'}],
+  ['Je publie','Un petit contenu régulier vaut mieux qu\'un long message une fois par mois.',['Je publie le post du jour','Je fais 2 stories'],null,{}],
+  ['Je relance avec douceur','Une personne peut aimer un parfum et oublier de commander.',['Je relance les personnes qui ont senti les parfums','Je note la relance dans Contacts'],null,{msg:'relance_test'}],
+  ['Mes premières ventes','Chaque vente compte, on la note !',['J\'enregistre mes ventes dans l\'onglet Mallette','Je préviens ma marraine pour qu\'on fête ça'],null,{tab:'mallette'}],
+  ['Vente à domicile ou commande groupée','Entre copines, c\'est convivial et efficace.',['Je propose à une amie d\'accueillir une découverte parfum ou une commande groupée','Je fixe une date'],null,{msg:'vad'}],
+  ['Je demande des avis','Les avis rassurent les prochaines clientes.',['Je demande un avis à chaque personne qui a acheté','Je fais mon bilan de la semaine 2'],null,{msg:'avis_demande'}]
+ ]},
+ {t:'Semaine 3',h:'Je développe',p:'On sort de son cercle proche.',days:[
+  ['Je trouve des lieux','CSE, mairies, comités des fêtes : ils cherchent souvent des exposantes.',['Je fais une recherche « Où vendre » dans Mon Radar Pro','J\'envoie le message prêt à 3 lieux'],null,{}],
+  ['Mes idées de partenariats','Une idée aujourd\'hui peut devenir une belle collaboration demain.',['Je lis la fiche partenariats et je choisis 3 pistes','J\'en contacte au moins une'],null,{fiche:'partenariats'}],
+  ['Mon urne à contacts','Récupérer des personnes intéressées sans forcer.',['Je prépare mon urne et sa petite affiche','Je trouve un commerce ou un événement pour la déposer'],null,{fiche:'urne'}],
+  ['Mes offres','Faire simple pour mieux vendre.',['Je choisis une offre claire (découverte, commande groupée, carte fidélité…)','Je la valide avec ma marraine et je la présente joliment'],null,{fiche:'offres'}],
+  ['Je partage mes preuves','Un avis sincère vaut mille publicités.',['Je publie un avis cliente, avec son autorisation','Je remercie mes clientes pour leur confiance'],null,{}],
+  ['Je me forme','On apprend ensemble.',['Je regarde une formation ou un document de l\'équipe sur le site Team Synergie','Je pose mes questions dans le groupe'],null,{}],
+  ['Bilan de la semaine 3','Tu as déjà fait un sacré chemin !',['Je fais mon bilan de la semaine 3','Je fais le point avec ma marraine et j\'ajuste mon plan'],null,{tab:'stats'}]
+ ]},
+ {t:'Semaine 4',h:'Je m\'installe',p:'On fidélise, on garde le rythme, on prépare la suite.',days:[
+  ['Relance avant commande','Aider à passer à l\'action, sans insister.',['Je préviens les intéressées que je passe ma commande','Je leur propose de réserver leur coup de cœur'],null,{msg:'relance_cmd'}],
+  ['Après la livraison','Une cliente suivie revient.',['Je demande à mes clientes ce qu\'elles pensent de leur parfum','Je note leurs préférences'],null,{msg:'apres_livraison'}],
+  ['Ma vente, mon atelier ou mon stand','Le moment de briller !',['Je prépare ma mallette, mes échantillons et mes bons de commande','Je réalise ma vente, ou je fixe une nouvelle date'],null,{}],
+  ['Je relance mes partenaires','La persévérance paie.',['Je relance les lieux et partenaires contactés en semaine 3','Je fais le point sur mon urne à contacts'],null,{}],
+  ['Je partage l\'aventure','Et si quelqu\'un autour de toi cherchait aussi un complément ?',['Je parle de mon expérience à 1 ou 2 personnes intéressées','Je les mets en lien avec ma marraine'],null,{msg:'opportunite'}],
+  ['Ma routine de la semaine','Les petites actions régulières créent les grands résultats.',['Je lis la fiche « Ma routine de la semaine »','Je choisis mes créneaux pour chaque action'],null,{fiche:'routine'}],
+  ['Bilan de la semaine 4','Regarde tes actions, pas seulement tes ventes.',['Je fais mon bilan de la semaine 4','Je fixe mon objectif du mois 2'],null,{tab:'stats'}],
+  ['Mes fiertés','Célèbre tes petites victoires : elles construisent les grandes.',['Je note ce dont je suis fière et mes petites victoires','Je m\'offre un moment pour moi'],null,{tab:'stats'}]
+ ]},
+ {t:'Jour 30',h:'Mon bilan',p:'Le dernier jour se fait avec ta marraine.',days:[
+  ['Bilan avec ma marraine','On regarde ensemble ce qui a marché et la suite.',['Je remplis mon bilan dans l\'onglet Bilan','Je fais le point avec ma marraine (appel ou rendez-vous)'],null,{tab:'stats'}]
+ ]}
+];
+let n=0;WEEKS.forEach(w=>w.days.forEach(d=>{d.n=++n;d.id='d'+n}));
+const ALL=WEEKS.flatMap(w=>w.days);
+const TOTAL=ALL.reduce((s,d)=>s+d[2].length,0);
+
+/* ---------- Fiches repères ---------- */
+const FICHES=[
+ ['admin','Mon point administratif',`<ul><li>J'ai accès à mon back-office Chogan</li><li>Je suis allée dans <b>Gestion fiscale</b></li><li>J'ai rempli le formulaire d'enregistrement <b>VDI</b> (Chogan travaille avec Fiskanet pour l'enregistrement)</li><li>J'ai vérifié si j'avais déjà un numéro de SIRET (si j'ai déjà été VDI)</li><li>En VDI, on n'a généralement pas de numéro de TVA au démarrage : je suis l'exemple indiqué par Chogan dans le formulaire</li><li>J'ai noté mes identifiants importants</li></ul><p><b>VDI ou micro-entreprise ?</b> Le VDI convient plutôt à la vente à domicile, aux ateliers, aux commandes via le réseau. La micro-entreprise peut être plus adaptée pour des stands réguliers et une activité plus commerciale. Parles-en avec ta marraine.</p>`],
+ ['guider','Guider au lieu de tout faire sentir',`<p>Trop de choix perd les clientes. Le but : l'aider à trouver <b>son</b> parfum.</p><p><b>Les questions à poser :</b></p><ul><li>Quel parfum portes-tu en ce moment, ou as-tu aimé ?</li><li>Tu aimes plutôt les parfums sucrés, floraux, frais, propres ?</li><li>Plutôt discrets ou qui se remarquent ? Pour le jour ou le soir ?</li></ul><p><b>Les grandes familles :</b></p><div class="fam"><div><b>Floral</b>fleurs, féminité, douceur</div><div><b>Fruité</b>fruits, sucré, gourmand</div><div><b>Oriental</b>chaud, épicé, envoûtant</div><div><b>Boisé</b>profond, élégant</div><div><b>Frais</b>propre, léger, aérien</div><div><b>Gourmand</b>sucré, vanillé, addictif</div></div><p>Écoute, oriente, fais sentir 3 ou 4 parfums choisis, et note son coup de cœur.</p>`],
+ ['erreurs','Les erreurs à éviter',`<ul><li>Attendre que tout soit parfait</li><li>Laisser la mallette dans un placard</li><li>Ne parler qu'à sa famille proche</li><li>Envoyer des messages trop commerciaux</li><li>Faire sentir trop de parfums à la fois</li><li>Ne pas relancer</li><li>Ne pas noter ses contacts</li><li>Se décourager après quelques refus</li><li>Se comparer aux autres</li><li>Vouloir aller trop vite</li></ul>`],
+ ['partenariats','Idées de partenariats',`<ul><li><b>Écoles, associations sportives, clubs, associations culturelles</b> : une partie de chaque parfum vendu peut être reversée à l'association (montant à définir avec ta marraine)</li><li><b>Comités d'entreprise</b>, cabinets, bureaux, pharmacies avec salle de pause</li><li><b>Salons de coiffure, instituts, commerçants, salles de sport</b></li><li><b>Gîtes, Airbnb, locations</b> : un petit mot et un échantillon dans le logement</li><li><b>Mariages et événements</b> : un pochon avec un échantillon pour chaque invité</li><li><b>Coffrets pour entreprises</b> : cadeaux clients ou collaborateurs</li><li><b>Événements locaux</b> : marchés, foires, portes ouvertes</li></ul><p>Note chaque piste dans Contacts avec le lien « Partenaire ».</p>`],
+ ['urne','L\'urne à contacts',`<p>Une petite boîte déposée chez un commerçant ou sur un événement pour récupérer des personnes intéressées.</p><ul><li><b>Accroche :</b> « Envie de découvrir le parfum qui te correspond ? Laisse ton prénom et ton numéro pour recevoir une sélection personnalisée. » Variante : un tirage au sort pour gagner une découverte parfum.</li><li><b>À demander :</b> prénom, téléphone, style de parfum préféré, et l'autorisation d'être recontactée</li><li><b>Où la déposer :</b> coiffeur, institut, boulangerie, salle de sport, stand, événement…</li></ul><p>Ajoute chaque contact reçu dans Contacts avec le lien « Urne ».</p>`],
+ ['offres','Mes offres',`<p>Pas d'offre compliquée au départ : il faut que la cliente comprenne vite. Une offre claire et une présentation soignée.</p><ul><li>Un parfum au prix public</li><li>Pour 2 parfums achetés, une petite attention offerte</li><li>Une commande groupée entre copines</li><li>Une carte de fidélité</li><li>Un diagnostic parfum : je l'aide à trouver son parfum signature</li></ul><p><b>En bonus :</b> 1 parfum + 1 échantillon au choix, livraison offerte à partir d'un montant, le parfum du mois, une offre éphémère de 48 h, un emballage cadeau offert.</p><p class="note">Vérifie toujours tes offres avec ta marraine avant de les lancer.</p>`],
+ ['routine','Ma routine de la semaine',`<ul><li>Contacter 10 personnes</li><li>Relancer 3 personnes</li><li>Faire tester la mallette</li><li>Publier sur les réseaux (idéalement chaque jour, au moins 3 à 4 fois)</li><li>Demander 1 avis cliente</li><li>Proposer 1 partenariat</li><li>Mettre en avant 1 parfum</li><li>Noter mes suivis</li><li>Préparer ma prochaine commande</li></ul><p><b>Pour rester régulière :</b> je prépare mes idées à l'avance, je publie même si ce n'est pas parfait, je réponds aux messages, je reste moi-même.</p>`]
+];
+function renderFiches(){$('#fiches').innerHTML=FICHES.map(f=>`<details class="fiche" id="f-${f[0]}"><summary>${esc(f[1])}</summary>${f[2]}</details>`).join('')}
+
+/* ---------- Messages ---------- */
+const MSG=[
+ {g:'Je me lance',items:[
+  ['annonce','Post « Je me lance »','À publier avec une jolie photo de toi ou de ta mallette.',`✨ Nouvelle aventure ! ✨
+
+Je me lance dans l'univers du parfum avec Chogan ! J'ai une mallette pleine de parfums à vous faire découvrir 💛
+
+Envie de sentir, de tester ou de trouver votre parfum signature ? Écrivez-moi en message privé, je vous réponds avec plaisir !
+
+[Moi]`]]},
+ {g:'Mes premiers contacts',items:[
+  ['decouverte','Message découverte','Le plus simple pour commencer : tu proposes une expérience.',`Coucou [Prénom] ! 😊
+Je viens de démarrer une activité autour du parfum avec Chogan. J'ai une mallette avec plein de parfums à découvrir, et je cherche mes premières testeuses pour avoir leur avis.
+
+Ça te dirait que je te fasse sentir quelques parfums ?
+[Moi]`],
+  ['direct','Message plus direct','Quand tu es à l\'aise avec la personne.',`Coucou [Prénom] !
+Je me lance dans le parfum avec Chogan et mon premier objectif, c'est de trouver mes 10 premières clientes 🎯
+
+Si tu as envie de trouver un parfum qui te ressemble, je peux te faire découvrir quelques références. Ça te dit ?
+[Moi]`],
+  ['amatrice','Pour quelqu\'un qui aime les parfums','Tu as pensé à elle : dis-le !',`Coucou [Prénom] ! J'ai tout de suite pensé à toi parce que je sais que tu adores les parfums 😍
+Je démarre avec Chogan et j'ai une mallette avec plein d'inspirations à faire découvrir.
+
+Si ça te dit, je te fais sentir quelques parfums et je t'aide à trouver ton coup de cœur !
+[Moi]`],
+  ['connaissance','Une connaissance ou une ancienne collègue','Plus de distance : léger et sans insister.',`Bonjour [Prénom],
+J'espère que vous allez bien ! Je viens de démarrer une activité autour du parfum avec Chogan et je cherche des personnes pour découvrir ma mallette et me donner leur avis.
+
+Si cela vous tente, je serais ravie de vous faire sentir quelques parfums. Et si ce n'est pas le moment, aucun souci !
+Belle journée,
+[Moi]`]]},
+ {g:'Relancer en douceur',items:[
+  ['relance_test','Après avoir senti les parfums','2 ou 3 jours après la découverte.',`Coucou [Prénom] ! Alors, après avoir senti les parfums, tu as eu un coup de cœur ? 😊
+Je passe bientôt une commande, je peux t'ajouter si tu veux !
+[Moi]`],
+  ['relance_cmd','Avant de passer commande','La veille de ta commande.',`Coucou [Prénom] ! Je passe ma commande demain 📦
+Tu veux que je te réserve celui que tu avais préféré ?
+[Moi]`],
+  ['relance','Pas de réponse','Une seule relance, une semaine après, sans pression.',`Coucou [Prénom], je me permets de revenir vers toi au cas où mon message serait passé à la trappe 😊
+Pas de souci si ce n'est pas le moment !
+Belle journée,
+[Moi]`],
+  ['reflechir','« Je vais réfléchir »','On laisse la porte ouverte.',`Bien sûr [Prénom], prends ton temps ! 😊
+Si tu veux sentir d'autres parfums ou si tu as une question, je suis là. Je te fais signe dans quelques jours, ça te va ?
+[Moi]`]]},
+ {g:'Vendre',items:[
+  ['vad','Proposer une découverte à domicile','À une amie qui aime recevoir.',`Coucou [Prénom] !
+J'ai une idée : et si tu organisais une petite découverte parfum chez toi avec quelques copines ? J'apporte ma mallette, on sent, on papote, et chacune repart avec son coup de cœur si elle le souhaite 💛
+
+Ça te dirait ? On choisit une date ensemble !
+[Moi]`],
+  ['groupee','Commande groupée entre copines','Pour regrouper plusieurs envies en une commande.',`Coucou les filles ! 😊
+Je prépare une commande groupée pour le [date]. Si vous voulez un parfum ou un soin, dites-le-moi avant [date] et je m'occupe de tout !
+[Moi]`]]},
+ {g:'Fidéliser',items:[
+  ['merci','Merci pour ta commande','Le jour de la commande ou de la livraison.',`Merci beaucoup [Prénom] pour ta commande ! 💛
+J'espère que tu vas l'adorer.
+[Moi]`],
+  ['apres_livraison','Après la livraison','Une semaine après.',`Coucou [Prénom] ! Tu me diras ce que tu penses de ton parfum quand tu l'auras porté ? 😊
+Ton retour m'aide beaucoup pour mon démarrage !
+[Moi]`],
+  ['avis_demande','Demander un avis','Après chaque vente.',`Coucou [Prénom] ! J'espère que ton parfum te plaît 💛
+Est-ce que tu accepterais de me laisser un petit avis en 2 ou 3 phrases ? Et me dirais-tu si je peux le partager (sans ton nom de famille) ? Ça aide beaucoup les prochaines clientes à se décider. Merci !
+[Moi]`],
+  ['reco','Demander une recommandation','À une cliente contente.',`Coucou [Prénom] ! Je suis ravie que ton parfum te plaise 💛
+Tu connais une ou deux personnes autour de toi qui aimeraient découvrir ma mallette ? Ça m'aiderait énormément pour me lancer !
+[Moi]`]]},
+ {g:'Partenariats',items:[
+  ['asso','Une association ou une école','Pour une action solidaire.',`Bonjour,
+Je suis conseillère Chogan (parfums et cosmétiques) près de chez vous. Je souhaiterais proposer à [nom de l'association] une action simple : pour chaque parfum vendu par votre intermédiaire, une partie serait reversée à l'association.
+
+Seriez-vous d'accord pour qu'on en parle quelques minutes ?
+Belle journée,
+[Moi]`],
+  ['commerce','Un commerce (coiffeur, institut…)','En message ou en passant le voir.',`Bonjour,
+Je suis conseillère Chogan (parfums et cosmétiques) et j'aime beaucoup [nom du commerce]. Je vous propose une petite collaboration : déposer une urne pour gagner une découverte parfum, ou quelques échantillons à offrir à vos clientes.
+
+Puis-je passer vous en parler quand cela vous arrange ?
+[Moi]`],
+  ['gite','Un gîte ou une location','Pour une attention offerte aux vacanciers.',`Bonjour,
+Je suis conseillère Chogan (parfums) près de chez vous. Je vous propose d'offrir à vos voyageurs un petit mot de bienvenue avec un échantillon de parfum, sans frais pour vous. Une jolie attention pour vos hôtes !
+
+Cela vous intéresse ?
+[Moi]`],
+  ['entreprise','Coffrets pour une entreprise','Cadeaux clients ou collaborateurs.',`Bonjour,
+Je suis conseillère Chogan (parfums et cosmétiques). Pour vos cadeaux de fin d'année ou vos remerciements clients, je peux vous proposer des coffrets parfum personnalisés selon votre budget.
+
+Puis-je vous envoyer quelques idées ?
+[Moi]`]]},
+ {g:'Partager l\'aventure',items:[
+  ['opportunite','Parler de l\'activité','À quelqu\'un qui cherche un complément ou qui pose des questions.',`Coucou [Prénom] !
+Tu m'avais dit que tu cherchais un petit complément. Moi, j'ai démarré avec Chogan il y a quelques semaines et j'adore : je le fais à mon rythme et je suis super bien accompagnée par mon équipe.
+
+Si tu veux, je t'explique comment ça marche, sans engagement. On s'appelle cette semaine ?
+[Moi]`]]}
+];
+const MSGBY={};MSG.forEach(g=>g.items.forEach(m=>MSGBY[m[0]]=m));
+let medits=store.get('msg',{});
+const cap=store.get('cap',{});
+const sig=()=>(cap.me||'').trim();
+const mtext=k=>{const t=medits[k]??MSGBY[k][3];const me=sig();return me?t.replace(/\[Moi\]/g,me):t};
+function renderMsgs(){
+  $('#msgs').innerHTML=MSG.map(g=>`<div class="mgroup"><h2>${esc(g.g)}</h2>${g.items.map(m=>`<div class="msg" id="m-${m[0]}"><h3>${esc(m[1])}</h3><span class="ds">${esc(m[2])}</span><textarea data-m="${m[0]}" aria-label="${esc(m[1])}">${esc(mtext(m[0]))}</textarea><div class="row"><button class="btn small" type="button" data-copy="${m[0]}">Copier</button>${medits[m[0]]!=null?`<button class="btn line small" type="button" data-reset="${m[0]}">Texte d'origine</button>`:''}</div></div>`).join('')}</div>`).join('');
+}
+
+/* ---------- Posts et stories ---------- */
+const STORIES=[
+ ['Le teaser','Photo floue de ta mallette avec « Il se passe quelque chose… 🤫 ».'],
+ ['Le sondage','« Plutôt parfum frais ou parfum sucré ? » avec le sticker sondage.'],
+ ['Mon rituel du matin','10 secondes de ta routine : crème, parfum, et c\'est parti !'],
+ ['La boîte à questions','« Posez-moi vos questions parfum ». Tu réponds en story les jours suivants.'],
+ ['Dans ma mallette','Tu ouvres ta mallette et tu montres 3 flacons.'],
+ ['Le compte à rebours','« Demain, je vous annonce une grande nouvelle ! »'],
+ ['Ce que je porte aujourd\'hui','Le flacon du jour, avec un mot sur l\'ambiance.'],
+ ['Les coulisses','Tu prépares une commande : emballage, petit mot, échantillons.'],
+ ['Le retour client','Capture d\'un message de cliente, avec son accord et prénom masqué.'],
+ ['Conseil ou astuce','Une astuce en une phrase : où vaporiser, comment ranger ses parfums…']
+];
+const CALSTORY={1:0,2:1,3:2,4:3,5:4,6:5};
+const POSTS=[
+ [7,'Je me lance','Annonce','Toi souriante avec ta mallette.',null],
+ [8,'La réception de ma mallette','Coulisses','Une vidéo ou 3 photos : le carton, l\'ouverture, les flacons alignés.',`📦 Elle est arrivée !
+
+Ma mallette Chogan est là et j'ai l'impression d'ouvrir un coffre à trésors 😍
+Plein de parfums à découvrir… et à vous faire découvrir !
+
+Lequel voulez-vous que je vous présente en premier ? 👇`],
+ [9,'Mon parfum coup de cœur','Coup de cœur','Le flacon en lumière naturelle, près d\'une fenêtre.',`Mon coup de cœur du jour 💛
+
+[Nom du parfum] : [3 mots pour le décrire, ex. frais, lumineux, élégant].
+Je le porte [quand] et on me demande souvent ce que je porte 😉
+
+Envie de le sentir ? Écrivez-moi !`],
+ [10,'Les coulisses de mon démarrage','Coulisses','Toi avec ta mallette, ton carnet, ton téléphone.',`Les coulisses de mon démarrage 🎬
+
+Cette semaine : [ex. j'ai découvert tous les parfums, j'ai fait mes premiers tests, j'ai rencontré mon équipe…].
+Ce qui me surprend le plus : [ta découverte].
+
+Merci pour vos messages d'encouragement 💛`],
+ [11,'Plutôt fleuri, frais ou boisé ?','Question','Trois flacons côte à côte.',`Petite question du jour 🌸🍋🌲🍬
+
+Vous êtes plutôt :
+🌸 floral
+🍋 frais
+🌲 boisé
+🍬 gourmand
+
+Répondez en commentaire, je vous dirai lequel de ma mallette vous irait le mieux !`],
+ [12,'Pourquoi j\'ai choisi Chogan','Moi','Une photo naturelle de toi.',`Beaucoup m'ont demandé pourquoi je me suis lancée 😊
+
+[Ton pourquoi, avec tes mots.]
+
+Ce que j'aime le plus pour l'instant : [ex. faire plaisir, conseiller, découvrir de nouveaux parfums]. 💛`],
+ [13,'Idée cadeau parfum','Cadeau','Un flacon avec un joli ruban.',`🎁 Idée cadeau !
+
+Un parfum à {prix}, c'est le cadeau qui fait toujours plaisir : anniversaire, fête, merci…
+Je vous aide à choisir selon les goûts de la personne. Écrivez-moi en privé 😊`],
+ [14,'Mon objectif : rentabiliser ma mallette','Objectif','Ta mallette ouverte, avec un petit carnet.',`🎯 Mon premier objectif : rentabiliser ma mallette !
+
+Pour ça, je cherche mes 10 premières clientes. Et si c'était vous ? 😉
+Je vous fais sentir, je vous conseille, et je vous aide à trouver votre parfum signature 💛`],
+ [15,'3 parfums pour les femmes élégantes','Sélection','Trois flacons sur un tissu ou un plateau.',`3 parfums pour les femmes élégantes ✨
+
+1️⃣ [parfum] : [en 3 mots]
+2️⃣ [parfum] : [en 3 mots]
+3️⃣ [parfum] : [en 3 mots]
+
+Lequel vous tente le plus ? 👇`],
+ [16,'Je prépare une commande','Coulisses','Tes mains en train d\'emballer.',`📦 En cours de préparation…
+
+Une commande toute douce part bientôt chez une cliente 🎀
+Petit mot, joli emballage et un échantillon en surprise !
+
+Et vous, c'est pour quand votre petit plaisir ? 😉`],
+ [17,'Comment choisir son parfum','Conseil','Un geste : sentir un flacon.',`💡 Comment choisir son parfum ?
+
+1️⃣ Pensez à ce que vous aimez déjà : sucré, floral, frais ?
+2️⃣ Discret ou qui se remarque ?
+3️⃣ Pour le jour ou pour le soir ?
+
+Répondez-moi en privé et je vous fais une sélection 😊`],
+ [18,'3 parfums pour les hommes charismatiques','Sélection','Trois flacons sur une surface sombre ou en bois.',`3 parfums pour les hommes charismatiques 🖤
+
+1️⃣ [parfum] : [en 3 mots]
+2️⃣ [parfum] : [en 3 mots]
+3️⃣ [parfum] : [en 3 mots]
+
+Une idée cadeau toute trouvée ! 🎁`],
+ [19,'Une cliente a trouvé son parfum','Avis','Capture de son message (avec son accord, prénom masqué).',`Ce genre de message me fait tellement plaisir 🥰
+
+[Prénom ou initiale] a trouvé son parfum signature : [parfum] !
+C'est pour ça que j'adore ce que je fais 💛`],
+ [20,'Si tu aimes les parfums sucrés','Sélection','Des flacons avec de la vanille, des macarons…',`Tu aimes les parfums sucrés ? 🍬
+
+Teste ceux-là :
+✨ [parfum]
+✨ [parfum]
+✨ [parfum]
+
+Je te les fais sentir quand tu veux ! 😊`],
+ [21,'Un parfum pour la saison','Conseil','Ambiance de saison : feuilles, soleil, plaid…',`Un parfum pour chaque saison 🍂❄️🌸☀️
+
+En ce moment, j'aime porter [parfum] parce que [pourquoi].
+Astuce : vaporisez sur une peau hydratée, il tiendra mieux !
+
+Et vous, vous changez de parfum selon la saison ?`],
+ [22,'Mon action locale','Partenariat','Ton urne, ton stand ou le commerce partenaire.',`📍 Vous me trouverez [où, quand] !
+
+[Présente ton partenariat, ton urne ou ton stand.]
+
+Venez sentir la mallette et participer ! 😊`],
+ [23,'Une journée dans mon activité','Coulisses','Un collage de 3 photos de ta journée.',`Une journée de conseillère Chogan, en vrai 😄
+
+☀️ Le matin : [ex. boulot, enfants…]
+📱 Le soir : je réponds à vos messages et je prépare vos commandes
+💛 Le meilleur moment : [ex. quand une cliente trouve son parfum]
+
+Tout ça à mon rythme !`],
+ [24,'Ma vente ou mon atelier','Événement','Une jolie table préparée.',`📅 Rendez-vous le [date] à [lieu] !
+
+Je vous attends pour [une découverte parfum, une vente, un stand] : on sent, on teste, on papote 😊
+Venez avec vos amies !`],
+ [25,'Le parfum de vos souvenirs','Question','Une image d\'ambiance : vacances, enfance, fleurs.',`Un parfum peut nous ramener des années en arrière 🥹
+
+Moi, l'odeur de [souvenir] me rappelle [moment].
+Et vous ? Racontez-moi en commentaire 👇`],
+ [26,'Ce que cette activité m\'apporte','Aventure','Une photo de toi, naturelle.',`Il y a un mois, je n'aurais jamais pensé [ex. oser me lancer] 😄
+
+Aujourd'hui, cette activité m'apporte [ex. de la confiance, un complément, de belles rencontres].
+
+Curieuse de savoir comment ça marche ? Écrivez-moi, je vous explique sans engagement 💛`],
+ [27,'Idée cadeau pour elle ou lui','Cadeau','Deux flacons emballés.',`🎁 Petit rappel : un parfum, c'est l'idée cadeau qui fait mouche !
+
+Pour elle : [parfum]
+Pour lui : [parfum]
+
+Je vous aide à choisir, écrivez-moi 😊`],
+ [28,'Merci pour votre confiance','Merci','Toi avec un mot « Merci » ou des fleurs.',`Je voulais vous dire MERCI 💛
+
+Merci pour vos messages, vos commandes, vos avis et vos partages.
+Vous êtes géniaux ! 🥰`],
+ [29,'Mon objectif pour le mois prochain','Objectif','Toi avec ta mallette ou un carnet.',`🎯 Le mois prochain, mon objectif : [ton objectif].
+
+Et pour ça, j'ai besoin de vous : qui veut découvrir ma mallette ? 😉`],
+ [30,'Bilan de mon premier mois','Bilan','Une photo souvenir de ton mois.',`Mon premier mois de conseillère est terminé ! 🎉
+
+Ce que j'ai appris : [1 ou 2 choses]
+Ma plus belle réussite : [ta réussite]
+
+Merci à vous ! On continue l'aventure ensemble 💛`]
+];
+const POSTBY={};POSTS.forEach(p=>POSTBY[p[0]]=p);
+let pub=store.get('pub',{});
+const pubN=()=>Object.values(pub).filter(Boolean).length;
+const ptext=p=>(p[4]??mtext('annonce')).replace(/\{prix\}/g,eur(cfg.prix));
+function renderPosts(){
+  $('#posts').innerHTML=`<p class="why" style="margin-top:14px">Une idée de post par jour à partir du jour 7. L'idéal : 1 contenu par jour, ou au moins 3 à 4 par semaine. Remplace ce qui est entre [crochets] et ajoute ta photo.</p>
+  <div class="stat1" id="pubstat"></div>
+  ${POSTS.map(p=>`<div class="msg" id="p-${p[0]}"><span class="ptag">Jour ${p[0]} · ${esc(p[2])}</span><h3>${esc(p[1])}</h3><span class="ds">📷 ${esc(p[3])}</span><textarea readonly aria-label="${esc(p[1])}">${esc(ptext(p))}</textarea><div class="row"><button class="btn small" type="button" data-pc="${p[0]}">Copier</button><label class="pub"><input type="checkbox" data-pub="${p[0]}" ${pub[p[0]]?'checked':''}> Publié</label></div></div>`).join('')}
+  <div class="mgroup"><h2>Idées de stories</h2><p class="why">Rapides à faire, elles gardent le lien tous les jours.</p>
+  ${STORIES.map(s=>`<div class="msg"><h3>${esc(s[0])}</h3><p style="margin:6px 0 0">${esc(s[1])}</p></div>`).join('')}</div>`;
+  pubStat();
+}
+const pubStat=()=>{const e=$('#pubstat');if(e)e.textContent=`${pubN()} post${pubN()>1?'s':''} publié${pubN()>1?'s':''} sur ${POSTS.length}`};
+
+/* ---------- Contacts ---------- */
+const LIENS=['Famille','Amie','Collègue','Voisine','École','Sport / club','Réseaux sociaux','Commerçant','Partenaire','Urne','Autre'];
+const STATUTS=['À contacter','Contactée','A senti la mallette','Relancée','Cliente','Plus tard','Pas intéressée'];
+let contacts=store.get('contacts',[]);
+let cFilter='';
+const saveC=()=>store.set('contacts',contacts);
+const cN=s=>contacts.filter(c=>c.s===s).length;
+const contacted=()=>contacts.filter(c=>c.s!=='À contacter').length;
+function renderContacts(){
+  const goal=contacts.length>=20?50:20;
+  const rows=contacts.filter(c=>!cFilter||c.s===cFilter);
+  $('#contacts').innerHTML=`<div class="card" style="margin-top:14px"><h2>Ma liste de noms</h2>
+   <p class="why">Objectif minimum : 20 noms. Idéal : 30 à 50. Le but n'est pas de vendre tout de suite, mais de faire connaître ton activité.</p>
+   <div class="bar"><i style="width:${Math.min(100,contacts.length/goal*100)}%"></i></div>
+   <b>${contacts.length} nom${contacts.length>1?'s':''}</b> <span class="ds">sur ${goal} · ${contacted()} contactée${contacted()>1?'s':''} · ${cN('Cliente')} cliente${cN('Cliente')>1?'s':''}</span>
+   <form class="addf" id="cform"><input id="c-p" placeholder="Prénom" required aria-label="Prénom"><select id="c-l" aria-label="Lien avec moi">${LIENS.map(l=>`<option>${l}</option>`).join('')}</select><button class="btn full" type="submit">Ajouter à ma liste</button></form></div>
+   <div class="filters" id="cfil"><button type="button" class="${cFilter?'':'on'}" data-f="">Tous (${contacts.length})</button>${STATUTS.map(s=>`<button type="button" class="${cFilter===s?'on':''}" data-f="${esc(s)}">${esc(s)} (${cN(s)})</button>`).join('')}</div>
+   <div id="clist">${rows.length?rows.map(c=>`<div class="item" data-id="${c.id}"><div class="t"><div><h4>${esc(c.p)}</h4><small>${esc(c.l)}${c.d?' · ajoutée le '+esc(c.d):''}</small></div><button class="x" type="button" data-del="${c.id}" aria-label="Supprimer">×</button></div>
+     <div class="g"><select data-k="s" aria-label="Statut">${STATUTS.map(s=>`<option ${s===c.s?'selected':''}>${esc(s)}</option>`).join('')}</select><input data-k="f" value="${esc(c.f||'')}" placeholder="Parfum préféré" aria-label="Parfum préféré"></div>
+     <input data-k="n" value="${esc(c.n||'')}" placeholder="Note (date du test, relance…)" style="margin-top:8px" aria-label="Note"></div>`).join(''):`<p class="empty">${contacts.length?'Personne avec ce statut.':'Ta liste est vide. Commence par 5 noms, tout de suite !'}</p>`}</div>`;
+}
+$('#contacts').addEventListener('submit',e=>{e.preventDefault();const p=$('#c-p').value.trim();if(!p)return;contacts.unshift({id:Date.now().toString(36),p,l:$('#c-l').value,s:'À contacter',f:'',n:'',d:new Date().toLocaleDateString('fr-FR')});saveC();renderContacts();$('#c-p').focus();toast(contacts.length===20?'20 noms, objectif atteint ! 🎉':'Ajoutée')});
+$('#contacts').addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){cFilter=f.dataset.f;renderContacts();return}
+  const d=e.target.closest('[data-del]');if(d){if(d.dataset.sure){contacts=contacts.filter(c=>c.id!==d.dataset.del);saveC();renderContacts()}else{d.dataset.sure=1;d.textContent='Sûre ?';d.style.fontSize='13px';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='×';d.style.fontSize=''}},3000)}}
+});
+$('#contacts').addEventListener('change',e=>{const el=e.target.closest('[data-k]');if(!el)return;const c=contacts.find(x=>x.id===el.closest('.item').dataset.id);if(!c)return;c[el.dataset.k]=el.value;saveC();if(el.dataset.k==='s'){if(el.value==='Cliente')toast('Une cliente de plus ! 💛');renderContacts()}});
+
+/* ---------- Mallette et ventes ---------- */
+let ventes=store.get('ventes',[]);
+const saveV=()=>store.set('ventes',ventes);
+const benef=()=>ventes.length*cfg.benef;
+function renderMallette(){
+  const b=benef(),pct=Math.min(100,b/cfg.mallette*100),ok=b>=cfg.mallette;
+  const need=Math.max(0,Math.ceil((cfg.mallette-b)/cfg.benef));
+  $('#mallette').innerHTML=`<div class="card" style="margin-top:14px"><h2>Rentabiliser ma mallette</h2>
+   <p class="why">Ta mallette coûte environ ${eur(cfg.mallette)}. Un parfum vendu ${eur(cfg.prix)} te rapporte environ ${eur(cfg.benef)}. Donc ${Math.ceil(cfg.mallette/cfg.benef)} parfums vendus ≈ mallette rentabilisée !</p>
+   <div class="bar"><i style="width:${pct}%"></i></div>
+   <div class="kpis"><div><b>${ventes.length}</b>parfums vendus</div><div><b>${eur(b)}</b>bénéfice estimé</div><div><b>${ok?'✓':need}</b>${ok?'mallette rentabilisée !':'parfum'+(need>1?'s':'')+' encore'}</div></div>
+   ${ok?'<p style="font-weight:700;color:var(--gold2)">🎉 Bravo, ta mallette est rentabilisée ! Préviens ta marraine.</p>':''}
+   <div class="grid2"><div><label for="o-n">Je veux vendre (parfums)</label><input id="o-n" type="number" min="1" value="${cfg.objectif}"></div><div><label for="o-d">Avant le</label><input id="o-d" type="date" value="${esc(cfg.date||'')}"></div></div>
+   <label>Mon mini-plan : je vais…</label>
+   <div class="grid2"><div><label for="o-c" style="font-weight:600">Contacter (personnes)</label><input id="o-c" type="number" min="0" value="${esc(cfg.pc??'')}"></div><div><label for="o-t" style="font-weight:600">Faire tester à (personnes)</label><input id="o-t" type="number" min="0" value="${esc(cfg.pt??'')}"></div><div><label for="o-p" style="font-weight:600">Proposer (partenariats)</label><input id="o-p" type="number" min="0" value="${esc(cfg.pp??'')}"></div></div>
+   <details style="margin-top:10px"><summary style="min-height:36px;font-size:14px;font-weight:700;color:var(--hl)">Modifier les montants</summary>
+   <div class="grid2"><div><label for="o-m">Prix de la mallette (€)</label><input id="o-m" type="number" step="0.01" value="${cfg.mallette}"></div><div><label for="o-x">Prix d'un parfum (€)</label><input id="o-x" type="number" step="0.01" value="${cfg.prix}"></div><div><label for="o-b">Bénéfice par parfum (€)</label><input id="o-b" type="number" step="0.01" value="${cfg.benef}"></div></div>
+   <p class="note">Montants indicatifs du carnet de démarrage : vérifie-les avec ta marraine.</p></details></div>
+   <div class="card"><h2>Mes premières ventes</h2>
+   <form class="addf" id="vform"><input id="v-c" placeholder="Cliente" required aria-label="Cliente"><input id="v-f" placeholder="Parfum choisi" aria-label="Parfum choisi"><button class="btn full" type="submit">Ajouter la vente</button></form></div>
+   <div id="vlist">${ventes.length?ventes.map((v,i)=>`<div class="item" data-i="${i}"><div class="t"><div><h4>${ventes.length-i}. ${esc(v.c)}</h4><small>${esc(v.f||'Parfum non précisé')} · ${eur(cfg.prix)}${v.d?' · '+esc(v.d):''}</small></div><button class="x" type="button" data-vdel="${i}" aria-label="Supprimer">×</button></div>
+     <div class="checks"><label><input type="checkbox" data-vk="pay" ${v.pay?'checked':''}> Payé</label><label><input type="checkbox" data-vk="liv" ${v.liv?'checked':''}> Livré</label></div></div>`).join(''):'<p class="empty">Ta première vente arrive bientôt !</p>'}</div>`;
+}
+$('#mallette').addEventListener('change',e=>{
+  const t=e.target;const map={'o-n':'objectif','o-d':'date','o-c':'pc','o-t':'pt','o-p':'pp','o-m':'mallette','o-x':'prix','o-b':'benef'};
+  if(map[t.id]){let v=t.value;if(t.type==='number')v=v===''?'':parseFloat(v);if(['mallette','prix','benef'].includes(map[t.id])&&!(v>0))return;cfg[map[t.id]]=v;store.set('cfg',cfg);if(['mallette','prix','benef'].includes(map[t.id]))renderMallette();return}
+  const c=t.closest('[data-vk]');if(c){const v=ventes[+c.closest('.item').dataset.i];v[c.dataset.vk]=c.checked;saveV()}
+});
+$('#mallette').addEventListener('submit',e=>{e.preventDefault();const c=$('#v-c').value.trim();if(!c)return;const was=benef()>=cfg.mallette;ventes.unshift({c,f:$('#v-f').value.trim(),pay:false,liv:false,d:new Date().toLocaleDateString('fr-FR')});saveV();renderMallette();if(!was&&benef()>=cfg.mallette)toast('Mallette rentabilisée ! 🎉');else toast(ventes.length===1?'Ta première vente ! 🎉':'Vente ajoutée')});
+$('#mallette').addEventListener('click',e=>{const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){ventes.splice(+d.dataset.vdel,1);saveV();renderMallette()}else{d.dataset.sure=1;d.textContent='Sûre ?';d.style.fontSize='13px'}});
+
+/* ---------- Bilan, compteurs, badges ---------- */
+let cnt=store.get('cnt',{});
+let bil=store.get('bilan',{});
+const MANUAL=[['relances','Relances faites'],['avis','Avis clientes reçus'],['partenaires','Partenaires contactés'],['vad','Ventes à domicile, ateliers ou stands']];
+let done=store.get('done',{});
+const dayDone=d=>d[2].every((_,i)=>done[d.id+'-'+i]);
+const weekDone=w=>w.days.every(dayDone);
+const doneN=()=>Object.values(done).filter(Boolean).length;
+const BADGES=[
+ ['Premier pas','Jour 1 terminé',()=>dayDone(ALL[0])],
+ ['20 noms','Liste de 20 noms',()=>contacts.length>=20],
+ ['50 noms','Liste de 50 noms',()=>contacts.length>=50],
+ ['Audacieuse','10 personnes contactées',()=>contacted()>=10],
+ ['1re cliente','Ta toute première cliente',()=>cN('Cliente')>=1||ventes.length>=1],
+ ['5 ventes','5 parfums vendus',()=>ventes.length>=5],
+ ['Mallette rentabilisée','Ton premier grand objectif',()=>benef()>=cfg.mallette],
+ ['Hôtesse','1re vente à domicile ou stand',()=>(cnt.vad||0)>=1],
+ ['Partenaire','1er partenaire contacté',()=>(cnt.partenaires||0)>=1],
+ ['Visible','7 posts publiés',()=>pubN()>=7],
+ ['Mi-parcours','Semaines 1 et 2 terminées',()=>weekDone(WEEKS[0])&&weekDone(WEEKS[1])],
+ ['Envol','Parcours complet',()=>doneN()===TOTAL]
+];
+const BADGE_SVG='<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 3l5.6 4.3 7-.6 2.2 6.7 6 3.6-2 6.8 2 6.8-6 3.6-2.2 6.7-7-.6L24 45l-5.6-4.3-7 .6-2.2-6.7-6-3.6 2-6.8-2-6.8 6-3.6 2.2-6.7 7 .6z" fill="currentColor"/><path d="M17 24.5l5 5 9-10" fill="none" stroke="var(--card)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BQ=[['ok','Ce qui a bien fonctionné'],['ameliorer','Ce que je veux améliorer'],['obj','Mon objectif pour la semaine prochaine']];
+const FQ=[['fiere','Ce dont je suis fière'],['victoires','Mes petites victoires'],['appris','Ce que j\'ai appris'],['merci','Merci à…'],['vision','Ma vision pour la suite : où je me vois dans quelques mois ?']];
+function renderStats(){
+  const auto=[[contacts.length,'Noms dans ma liste'],[contacted(),'Personnes contactées'],[cN('A senti la mallette')+cN('Relancée')+cN('Cliente'),'Ont senti la mallette'],[ventes.length,'Parfums vendus'],[pubN(),'Posts publiés']];
+  $('#stats').innerHTML=`<p class="why" style="margin-top:14px">Je regarde mes actions, pas seulement mes ventes. Ces chiffres se remplissent tout seuls avec tes contacts, tes ventes et tes posts.</p>
+  <div class="kpis">${auto.map(a=>`<div><b>${a[0]}</b>${esc(a[1])}</div>`).join('')}</div>
+  <div class="counters">${MANUAL.map(([k,l])=>`<div class="ctr"><span>${esc(l)}</span><div class="cv"><button type="button" class="cb" data-c="${k}" data-d="-1" aria-label="Moins">−</button><b>${cnt[k]||0}</b><button type="button" class="cb" data-c="${k}" data-d="1" aria-label="Plus">+</button></div></div>`).join('')}</div>
+  <div class="mgroup"><h2>Mes bilans de fin de semaine</h2>
+  ${[1,2,3,4].map(w=>`<details class="fiche"><summary>Semaine ${w}</summary>${BQ.map(([k,l])=>`<label for="b-${w}-${k}">${esc(l)}</label><textarea id="b-${w}-${k}" data-b="w${w}-${k}">${esc(bil['w'+w+'-'+k]||'')}</textarea>`).join('')}<div style="height:12px"></div></details>`).join('')}
+  <details class="fiche"><summary>Mes fiertés et mon bilan du mois</summary>${FQ.map(([k,l])=>`<label for="b-f-${k}">${esc(l)}</label><textarea id="b-f-${k}" data-b="f-${k}">${esc(bil['f-'+k]||'')}</textarea>`).join('')}<div style="height:12px"></div></details></div>
+  <div class="mgroup"><h2>Mes badges</h2><p class="why">${BADGES.filter(b=>b[2]()).length} sur ${BADGES.length} débloqués</p>
+  <div class="badges">${BADGES.map(b=>{const ok=b[2]();return `<div class="bdg ${ok?'ok':''}">${BADGE_SVG}<b>${esc(b[0])}</b><span>${esc(b[1])}</span></div>`}).join('')}</div></div>`;
+}
+$('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;const before=BADGES.filter(x=>x[2]()).length;cnt[k]=Math.max(0,(cnt[k]||0)+(+b.dataset.d));store.set('cnt',cnt);
+  const open=[...document.querySelectorAll('#stats details')].map(d=>d.open);renderStats();document.querySelectorAll('#stats details').forEach((d,i)=>d.open=open[i]);
+  if(BADGES.filter(x=>x[2]()).length>before)toast('Nouveau badge débloqué !')});
+$('#stats').addEventListener('input',e=>{const t=e.target.closest('[data-b]');if(!t)return;bil[t.dataset.b]=t.value;store.set('bilan',bil)});
+
+/* ---------- Encouragements ---------- */
+const ENC=['Tu n\'as pas besoin d\'être parfaite. Tu as juste besoin de commencer.','Ton pourquoi est ta boussole.','Un objectif clair, c\'est déjà la moitié du chemin.','Aime tes parfums : c\'est ta meilleure publicité.','Ton réseau est plus grand que tu ne le crois.','Sois toi-même : c\'est ce que les gens aiment.','Ose ! Les gens qui t\'aiment ont hâte de te soutenir.','Un message envoyé, c\'est une porte ouverte.','Guide, écoute, oriente : tu es là pour aider.','Publie même si ce n\'est pas parfait.','Une relance, c\'est rendre service.','Chaque vente compte. Bravo !','Une soirée entre copines peut tout changer.','Un avis sincère vaut mille publicités.','Sors de ta zone de confort : c\'est là que tout commence.','Une idée aujourd\'hui, un partenariat demain.','Crée des opportunités, sans forcer.','Une offre simple se vend mieux.','Tes clientes contentes sont tes meilleures ambassadrices.','Apprendre un peu chaque jour, c\'est grandir chaque jour.','Regarde le chemin parcouru : tu peux être fière.','Aider à passer à l\'action, ce n\'est pas insister.','Une cliente qu\'on suit revient toujours.','Ton moment de briller est arrivé.','La persévérance paie toujours.','Ton histoire peut inspirer quelqu\'un aujourd\'hui.','Les petites actions régulières créent les grands résultats.','Regarde tes actions, pas seulement tes ventes.','Célèbre tes petites victoires.','Le plus important n\'est pas d\'aller vite, mais de commencer et de continuer.'];
+
+/* ---------- Parcours : rendu ---------- */
+let open=store.get('open',null);
+function curDay(){const s=$('#start').value;if(!s)return null;const d=Math.floor((Date.now()-new Date(s+'T00:00:00').getTime())/864e5)+1;return Math.max(1,Math.min(30,d))}
+function renderTop(){
+  const c=doneN();const p=Math.round(c/TOTAL*100);
+  $('#pct').textContent=p+' %';$('#cnt').textContent=c+' / '+TOTAL+' étapes';
+  $('#arc').style.strokeDashoffset=326.7*(1-c/TOTAL);
+  const cd=curDay();$('#enc').textContent=ENC[(cd||1)-1];$('#dayinfo').innerHTML=cd?`Aujourd'hui : <b>jour ${cd}</b> sur 30`:'Indique ta date de départ';
+}
+let wkOn=0;
+function renderWeeks(){$('#weeks').innerHTML=WEEKS.map((w,i)=>`<button type="button" class="${i===wkOn?'on':''}" data-w="${i}">${esc(w.t)}${weekDone(w)?'<span class="ok">✓</span>':''}</button>`).join('')}
+const TABN={mallette:'Ouvrir ma mallette',contacts:'Ouvrir mes contacts',stats:'Ouvrir mon bilan'};
+function renderContent(){
+  const cd=curDay();
+  $('#content').innerHTML=WEEKS.map((w,i)=>`<section class="wk ${i===wkOn?'on':''}">
+    <div class="wkhead"><h2>${esc(w.h)}</h2><p>${esc(w.p)}</p></div>
+    ${w.days.map(d=>{const L=d[4]||{};const isO=open===d.id||(open===null&&cd===d.n);const st=CALSTORY[d.n];return `<div class="day ${dayDone(d)?'done':''} ${cd===d.n?'cur':''} ${isO?'open':''}" id="${d.id}">
+      <button type="button" aria-expanded="${isO}"><span class="dn">${d.n}</span><span><span class="dt">${esc(d[0])}</span><br><span class="ds">${cd===d.n?'Aujourd\'hui · ':''}${d[2].filter((_,j)=>done[d.id+'-'+j]).length} / ${d[2].length}</span></span><svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="body"><p class="why">${esc(d[1])}</p>
+      ${d[2].map((t,j)=>{const k=d.id+'-'+j;return `<label class="task ${done[k]?'c':''}"><input type="checkbox" data-k="${k}" ${done[k]?'checked':''}><span>${esc(t)}</span></label>`}).join('')}
+      ${d[3]?`<div class="tip"><b>Astuce :</b> ${esc(d[3])}</div>`:''}
+      ${st!=null?`<div class="tip"><b>Story du jour : ${esc(STORIES[st][0])}.</b> ${esc(STORIES[st][1])}</div>`:''}
+      <div class="row">${POSTBY[d.n]?`<button type="button" class="golink" data-gopost="${d.n}">📣 Post du jour : ${esc(POSTBY[d.n][1])}</button>`:''}${L.msg?`<button type="button" class="golink" data-go="${L.msg}">💬 Message : ${esc(MSGBY[L.msg][1])}</button>`:''}${L.fiche?`<button type="button" class="golink" data-fiche="${L.fiche}">📖 Fiche : ${esc(FICHES.find(f=>f[0]===L.fiche)[1])}</button>`:''}${L.tab?`<button type="button" class="golink" data-tab="${L.tab}">➜ ${esc(TABN[L.tab])}</button>`:''}</div>
+      </div></div>`}).join('')}
+  </section>`).join('');
+}
+function cheer(msg,sub){const c=$('#cheer');c.innerHTML=`<h3>${esc(msg)}</h3><p>${esc(sub)}</p>`;c.classList.add('show');clearTimeout(c._t);c._t=setTimeout(()=>c.classList.remove('show'),5000)}
+
+function showView(v){
+  document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  ({messages:renderMsgs,posts:renderPosts,stats:renderStats,contacts:renderContacts,mallette:renderMallette,parcours:()=>{renderWeeks();renderContent()}})[v]();
+  const b=document.querySelector(`.views [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest'});
+  window.scrollTo({top:document.querySelector('.views').getBoundingClientRect().top+scrollY-8});
+}
+const flash=el=>{if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)};
+document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)showView(b.dataset.v)});
+$('#weeks').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;wkOn=+b.dataset.w;open=null;renderWeeks();renderContent()});
+$('#content').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){showView('messages');flash($('#m-'+g.dataset.go));return}
+  const gp=e.target.closest('[data-gopost]');if(gp){showView('posts');flash($('#p-'+gp.dataset.gopost));return}
+  const gf=e.target.closest('[data-fiche]');if(gf){const f=$('#f-'+gf.dataset.fiche);f.open=true;f.scrollIntoView({block:'start'});return}
+  const gt=e.target.closest('[data-tab]');if(gt){showView(gt.dataset.tab);return}
+  const h=e.target.closest('.day>button');if(!h)return;
+  const d=h.parentElement;const was=d.classList.contains('open');
+  document.querySelectorAll('.day.open').forEach(x=>{x.classList.remove('open');x.querySelector('button').setAttribute('aria-expanded','false')});
+  if(!was){d.classList.add('open');h.setAttribute('aria-expanded','true');open=d.id}else open='none';
+  store.set('open',open);
+});
+$('#content').addEventListener('change',e=>{
+  const cb=e.target.closest('input[data-k]');if(!cb)return;
+  const w=WEEKS[wkOn];const wasW=weekDone(w);
+  const d=ALL.find(x=>cb.dataset.k.startsWith(x.id+'-'));const wasD=dayDone(d);
+  done[cb.dataset.k]=cb.checked;store.set('done',done);
+  cb.closest('.task').classList.toggle('c',cb.checked);
+  const el=$('#'+d.id);el.classList.toggle('done',dayDone(d));
+  el.querySelector('.ds').textContent=(curDay()===d.n?'Aujourd\'hui · ':'')+d[2].filter((_,j)=>done[d.id+'-'+j]).length+' / '+d[2].length;
+  renderTop();
+  if(!wasW&&weekDone(w)){renderWeeks();cheer(w.t==='Jour 30'?'Bravo, parcours terminé !':w.t+' validée !',w.t==='Jour 30'?'Tu as pris ton envol. Toute la team est fière de toi.':'Bravo, continue comme ça. Envoie une capture à ta marraine !')}
+  else if(!wasD&&dayDone(d))cheer('Jour '+d.n+' validé !','Une étape de plus vers ton objectif.');
+});
+
+/* ---------- Messages et posts : événements ---------- */
+async function copyFrom(t,msg){try{await navigator.clipboard.writeText(t.value);toast(msg)}catch(err){t.select();toast('Texte sélectionné, copie-le')}}
+$('#msgs').addEventListener('click',e=>{
+  const c=e.target.closest('[data-copy]');if(c){copyFrom(document.querySelector(`[data-m="${c.dataset.copy}"]`),'Message copié');return}
+  const r=e.target.closest('[data-reset]');if(r){delete medits[r.dataset.reset];store.set('msg',medits);renderMsgs()}
+});
+$('#msgs').addEventListener('input',e=>{const t=e.target.closest('[data-m]');if(!t)return;medits[t.dataset.m]=t.value;store.set('msg',medits)});
+$('#posts').addEventListener('click',e=>{const c=e.target.closest('[data-pc]');if(c)copyFrom(c.closest('.msg').querySelector('textarea'),'Post copié')});
+$('#posts').addEventListener('change',e=>{const c=e.target.closest('[data-pub]');if(!c)return;pub[c.dataset.pub]=c.checked;store.set('pub',pub);pubStat();if(c.checked)toast('Bravo pour ce post !')});
+
+/* ---------- Mon cap ---------- */
+const APPORTS=['Un complément de revenu','Plus d\'indépendance','Plus de confiance en moi','Une activité à la maison','Une nouvelle aventure','Des rencontres','Une évolution personnelle'];
+cap.ap=cap.ap||[];
+$('#apport').innerHTML=APPORTS.map((a,i)=>`<label><input type="checkbox" data-ap="${i}" ${cap.ap.includes(a)?'checked':''}>${esc(a)}</label>`).join('');
+$('#apport').addEventListener('change',e=>{const c=e.target.closest('[data-ap]');if(!c)return;const a=APPORTS[+c.dataset.ap];cap.ap=cap.ap.filter(x=>x!==a);if(c.checked)cap.ap.push(a);store.set('cap',cap)});
+[['f-me','me'],['f-why','why'],['f-goal','goal'],['f-mar','mar'],['f-tel','tel'],['f-moti','moti'],['f-err','err']].forEach(([id,k])=>{$('#'+id).value=cap[k]||'';$('#'+id).addEventListener('input',()=>{cap[k]=$('#'+id).value;store.set('cap',cap)})});
+if(!cap.why&&!cap.goal)$('#capbox').open=true;
+
+/* ---------- Date de départ ---------- */
+$('#start').value=store.get('start','');
+if(!$('#start').value){$('#start').value=new Date().toISOString().slice(0,10);store.set('start',$('#start').value)}
+$('#start').addEventListener('change',()=>{store.set('start',$('#start').value);open=null;store.set('open',null);goCur();renderTop()});
+function goCur(){const cd=curDay();if(cd){const i=WEEKS.findIndex(w=>w.days.some(d=>d.n===cd));wkOn=i<0?0:i}renderWeeks();renderContent()}
+
+/* ---------- Thème ---------- */
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const paint=()=>{const d=isDark();$('#b-theme').innerHTML=d?SUN+'Clair':MOON+'Sombre';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0a1d20':'#0e5a61'};
+$('#b-theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;store.set('theme',t);paint()};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint)}catch(e){}
+paint();
+
+renderFiches();goCur();renderTop();
+}
+</script>
+</body>
+</html>
