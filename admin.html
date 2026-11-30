@@ -36,7 +36,11 @@ header p{margin:4px 0 0;color:#cfe3e4}
 .login{max-width:460px;margin:40px auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 22px}
 .login h2{font-size:26px;margin-bottom:8px}
 .login p{color:var(--mute)}
-.msg{color:var(--bad);font-weight:600;margin-top:12px}
+.msg{color:var(--bad);font-weight:600;margin-top:12px}.msg.okm{color:var(--ok)}
+.lf{text-align:left}.lf label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.lf input{font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+.lk2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.lk2 button{border:0;background:none;color:var(--hl);font:700 14px "Nunito Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:40px;padding:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--mute);font-size:14px}
 .kpis b{display:block;font:400 32px Marcellus,serif;color:var(--ink);line-height:1.1}
@@ -80,8 +84,15 @@ select{font:15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:
   <section id="v-login" class="login" hidden>
     <h2>Connexion</h2>
     <p>Cet espace est réservé à la responsable d'équipe.</p>
-    <button class="btn" id="b-login" type="button">Se connecter avec Google</button>
+    <form id="f-login" class="lf">
+      <label for="l-mail">E-mail</label><input id="l-mail" type="email" autocomplete="username" required>
+      <label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" minlength="6" required>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">Se connecter</button>
+    </form>
+    <div class="lk2"><button type="button" id="b-create">Première fois : créer mon accès</button><button type="button" id="b-reset">Mot de passe oublié</button></div>
     <p class="msg" id="login-msg"></p>
+    <p class="sub" style="margin-top:18px">Sur ordinateur, tu peux aussi :</p>
+    <button class="btn" id="b-login" type="button" style="background:var(--soft);color:var(--ink)">Se connecter avec Google</button>
   </section>
   <section id="v-dash" hidden>
     <div class="kpis" id="kpis"></div>
@@ -97,7 +108,7 @@ select{font:15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,getDocs,deleteDoc,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyBfDrGANPt3DPan6fa7-g2xQ3b_frZTV_A",authDomain:"mon-carnet-pro-31622.firebaseapp.com",projectId:"mon-carnet-pro-31622",storageBucket:"mon-carnet-pro-31622.firebasestorage.app",messagingSenderId:"236204356489",appId:"1:236204356489:web:dfbc3b799896ab0669e758"};
 const ADMIN="bulledeclats.chogan@gmail.com";
@@ -113,11 +124,29 @@ $('#b-login').addEventListener('click',async()=>{
   $('#login-msg').textContent='';
   const p=new GoogleAuthProvider();p.setCustomParameters({login_hint:ADMIN});
   try{await signInWithPopup(auth,p)}catch(e){
-    if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,p);
+    if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'||e.code==='auth/popup-closed-by-user'){say('La fenêtre Google n\'a pas pu s\'ouvrir. Utilise plutôt l\'e-mail et le mot de passe ci-dessus.');return}
     $('#login-msg').textContent=e.code==='auth/unauthorized-domain'?'Ce site n\'est pas autorisé dans Firebase (voir le guide : domaines autorisés).':e.code==='auth/operation-not-allowed'?'La connexion Google n\'est pas activée dans Firebase (voir le guide).':'Connexion impossible : '+(e.code||e.message);
   }
 });
-getRedirectResult(auth).catch(()=>{});
+const say=(t,ok)=>{const m=$('#login-msg');m.textContent=t;m.classList.toggle('okm',!!ok)};
+$('#l-mail').value=ADMIN;
+const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect. Si tu n\'as pas encore créé ton accès, touche « Première fois ».','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun accès pour cette adresse : touche « Première fois : créer mon accès ».','auth/too-many-requests':'Trop d\'essais. Patiente quelques minutes.','auth/operation-not-allowed':'La connexion par e-mail n\'est pas activée dans Firebase (Authentication › Sign-in method › E-mail/Mot de passe).','auth/weak-password':'Choisis un mot de passe d\'au moins 6 caractères.','auth/network-request-failed':'Pas de connexion internet.'};
+const errTxt=e=>ERR[e.code]||('Erreur : '+(e.code||e.message));
+$('#f-login').addEventListener('submit',async e=>{e.preventDefault();say('Connexion…',true);
+  try{const c=await signInWithEmailAndPassword(auth,$('#l-mail').value.trim(),$('#l-pw').value);
+    if(!c.user.emailVerified){await sendEmailVerification(c.user);say('Ton adresse doit être confirmée : un e-mail vient de t\'être envoyé. Clique sur le lien, puis reconnecte-toi ici.',true);await signOut(auth)}
+  }catch(err){say(errTxt(err))}});
+$('#b-create').addEventListener('click',async()=>{
+  const m=$('#l-mail').value.trim(),pw=$('#l-pw').value;
+  if(m.toLowerCase()!==ADMIN){say('Cet espace est réservé à '+ADMIN+'.');return}
+  if(pw.length<6){say('Écris d\'abord le mot de passe que tu veux (6 caractères minimum), puis touche à nouveau « Première fois ».');$('#l-pw').focus();return}
+  try{const c=await createUserWithEmailAndPassword(auth,m,pw);await sendEmailVerification(c.user);await signOut(auth);say('Accès créé ! Un e-mail de confirmation t\'a été envoyé : clique sur le lien, puis reviens te connecter.',true)}
+  catch(err){if(err.code==='auth/email-already-in-use')say('Un compte existe déjà avec cette adresse (sûrement ta connexion Google). Touche « Mot de passe oublié » pour recevoir un lien et choisir ton mot de passe.');else say(errTxt(err))}
+});
+$('#b-reset').addEventListener('click',async()=>{
+  const m=$('#l-mail').value.trim();if(!m){say('Écris ton e-mail.');return}
+  try{await sendPasswordResetEmail(auth,m);say('E-mail envoyé à '+m+' : clique sur le lien pour choisir ton mot de passe (regarde aussi dans les spams).',true)}catch(err){say(errTxt(err))}
+});
 onAuthStateChanged(auth,async u=>{
   if(!u){$('#who').innerHTML='';show('login');return}
   $('#who').innerHTML=`<button class="hbtn" id="b-out" type="button">Déconnexion</button>`;
