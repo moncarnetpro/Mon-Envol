@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Mon Carnet Pro (inchangé)
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Mon Envol : suivi d'équipe
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'bulledeclats.chogan@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /envol/{uid} {
+      allow read, delete: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['v','name','marraine','start','day','done','total','pct','contacts','contacted','tested','clients','sales','profit','caseDone','posts','relances','avis','partners','events','badges','weeks','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+    }
+  }
+}

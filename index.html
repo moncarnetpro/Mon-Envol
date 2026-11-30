@@ -152,6 +152,8 @@ details.fiche p{margin:0 0 10px}
 .fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
 .fam div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:14px}.fam b{display:block;color:var(--hl)}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.share-box{margin-top:14px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:12px 14px}
+.sw{display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font-size:16px}.sw input{width:24px;height:24px;min-height:0;accent-color:#0e5a61;flex:none}
 .empty{text-align:center;color:var(--mute);padding:16px}
 </style>
 </head>
@@ -183,6 +185,11 @@ details.fiche p{margin:0 0 10px}
     <label for="f-goal">Mon objectif à 30 jours</label><textarea id="f-goal" placeholder="Ex. rentabiliser ma mallette, 10 clientes…"></textarea>
     <label for="f-moti">Ma phrase motivation : quand je doute, je me rappelle que…</label><input id="f-moti">
     <label for="f-err">L'erreur que je veux éviter en priorité</label><input id="f-err" placeholder="Voir la fiche « Les erreurs à éviter »">
+    <div class="share-box">
+      <label class="sw"><input type="checkbox" id="f-share"><span>Partager ma progression avec ma marraine</span></label>
+      <p class="note">Seuls des <b>chiffres</b> sont partagés : jour du parcours, progression, nombre de contacts, de clientes, de ventes, de posts, badges. <b>Jamais</b> les prénoms de tes contacts, tes notes ni tes textes. Tu peux arrêter quand tu veux : tes données partagées sont alors effacées.</p>
+      <p class="note" id="sync-st"></p>
+    </div>
   </details>
 
   <div class="views" role="tablist">
@@ -217,7 +224,8 @@ details.fiche p{margin:0 0 10px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('env_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('env_'+k,JSON.stringify(v))}catch(e){}}};
+let syncSoon=()=>{};
+const store={get(k,d){try{const v=localStorage.getItem('env_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('env_'+k,JSON.stringify(v))}catch(e){}if(!['theme','open','msg','bilan'].includes(k))syncSoon()}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)};
 const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
 
@@ -748,8 +756,53 @@ $('#b-theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElem
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint)}catch(e){}
 paint();
 
+/* ---------- Partage avec la marraine ---------- */
+function summary(){
+  const cd=curDay();
+  return {v:1,name:(cap.me||'').trim().slice(0,40),marraine:(cap.mar||'').trim().slice(0,40),start:$('#start').value||'',day:cd||0,
+    done:doneN(),total:TOTAL,pct:Math.round(doneN()/TOTAL*100),
+    contacts:contacts.length,contacted:contacted(),tested:cN('A senti la mallette')+cN('Relancée')+cN('Cliente'),clients:cN('Cliente'),
+    sales:ventes.length,profit:Math.round(benef()*100)/100,caseDone:benef()>=cfg.mallette,posts:pubN(),
+    relances:cnt.relances||0,avis:cnt.avis||0,partners:cnt.partenaires||0,events:cnt.vad||0,
+    badges:BADGES.filter(b=>b[2]()).length,weeks:WEEKS.slice(0,4).map(weekDone)};
+}
+const sst=t=>{$('#sync-st').textContent=t};
+let syncT;
+syncSoon=()=>{if(!cap.share)return;clearTimeout(syncT);syncT=setTimeout(doSync,2500)};
+async function doSync(){
+  if(!cap.share)return;
+  if(!window.envolCloud){sst('Connexion en cours…');setTimeout(doSync,1500);return}
+  try{await window.envolCloud.push(summary());sst('✓ Progression partagée à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){sst('Partage impossible pour le moment (pas de connexion ?). Nouvel essai à la prochaine modification.')}
+}
+$('#f-share').checked=!!cap.share;
+if(cap.share)sst('Partage activé.');
+$('#f-share').addEventListener('change',async e=>{
+  if(e.target.checked){
+    if(!(cap.me||'').trim()){e.target.checked=false;sst('Indique d\'abord ton prénom ci-dessus.');$('#f-me').focus();return}
+    cap.share=true;store.set('cap',cap);sst('Activation…');doSync();
+  }else{
+    cap.share=false;store.set('cap',cap);
+    try{if(window.envolCloud)await window.envolCloud.remove();sst('Partage arrêté, tes données partagées ont été effacées.')}catch(err){sst('Partage arrêté. L\'effacement n\'a pas pu se faire, réessaie plus tard en réactivant puis désactivant.')}
+  }
+});
+$('#f-me').addEventListener('input',syncSoon);$('#f-mar').addEventListener('input',syncSoon);
+if(cap.share)setTimeout(doSync,1500);
+
 renderFiches();goCur();renderTop();
 }
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,setDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyBfDrGANPt3DPan6fa7-g2xQ3b_frZTV_A",authDomain:"mon-carnet-pro-31622.firebaseapp.com",projectId:"mon-carnet-pro-31622",storageBucket:"mon-carnet-pro-31622.firebasestorage.app",messagingSenderId:"236204356489",appId:"1:236204356489:web:dfbc3b799896ab0669e758"};
+const app=initializeApp(cfg,"envol");const auth=getAuth(app);const db=getFirestore(app);
+async function who(){await auth.authStateReady();if(!auth.currentUser)await signInAnonymously(auth);return auth.currentUser.uid}
+window.envolCloud={
+  async push(d){const uid=await who();await setDoc(doc(db,"envol",uid),{...d,updatedAt:serverTimestamp()})},
+  async remove(){const uid=await who();await deleteDoc(doc(db,"envol",uid))}
+};
 </script>
 </body>
 </html>

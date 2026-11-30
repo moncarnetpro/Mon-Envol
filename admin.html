@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e5a61">
+<meta name="robots" content="noindex">
+<title>Suivi équipe</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tableau de bord de marraine, clair et bienveillant
+   IDEA: le registre d'une responsable d'équipe : une fiche par recrue
+   PICTURE: la rangée de chiffres de l'équipe, puis les fiches triées par urgence
+   COLOUR and TYPE: bleu canard, blanc, doré ; Marcellus + Nunito Sans
+   LAYOUT: une colonne sur téléphone, deux colonnes de fiches sur ordinateur */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f9f9,#0a1d20);--card:light-dark(#ffffff,#10292d);--soft:light-dark(#eef5f5,#14353a);
+--ink:light-dark(#13282b,#e8f1f1);--mute:light-dark(#5a6f72,#9fb7b9);--line:light-dark(#d8e4e4,#24474c);
+--hl:light-dark(#0e5a61,#9fd8dd);--gold:#c8a24c;--gold2:light-dark(#8a6a1f,#e2c374);
+--ok:light-dark(#1d7a4c,#7fd6a8);--warn:light-dark(#a86a0c,#f0c06a);--bad:light-dark(#a33b2b,#f09a8b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+header{background:linear-gradient(160deg,#12707a,#073539);color:#fff;padding:20px max(5vw,16px) 24px}
+.wrap{max-width:1100px;margin:0 auto}
+main.wrap{padding:0 max(4vw,14px) 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#f1dfb0}
+header h1{font-size:clamp(28px,6vw,40px);margin-top:10px}
+header p{margin:4px 0 0;color:#cfe3e4}
+.hbtn{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:6px 14px;font:600 13px "Nunito Sans",system-ui,sans-serif;min-height:40px;cursor:pointer}
+.btn{border:0;border-radius:12px;padding:12px 18px;font:700 16px "Nunito Sans",system-ui,sans-serif;cursor:pointer;min-height:48px;background:var(--gold);color:#2a1f05}
+.btn:focus-visible,.hbtn:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.login{max-width:460px;margin:40px auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 22px}
+.login h2{font-size:26px;margin-bottom:8px}
+.login p{color:var(--mute)}
+.msg{color:var(--bad);font-weight:600;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--mute);font-size:14px}
+.kpis b{display:block;font:400 32px Marcellus,serif;color:var(--ink);line-height:1.1}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0 10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 14px "Nunito Sans",system-ui,sans-serif;min-height:40px;cursor:pointer}
+.filters button.on{background:#0e5a61;border-color:#0e5a61;color:#fff}
+select{font:15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:42px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;position:relative}
+.m.alert{border-color:var(--bad)}
+.mh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.m h3{font-size:24px}
+.sub{font-size:13px;color:var(--mute)}
+.act{font-size:13px;font-weight:700;white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--soft)}
+.act.ok{color:var(--ok)}.act.warn{color:var(--warn)}.act.bad{color:var(--bad)}
+.prog{margin:12px 0 4px;height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#c8a24c,#f3dc9a)}
+.pl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.nums div{background:var(--soft);border-radius:12px;padding:7px 9px;font-size:12px;color:var(--mute);line-height:1.25}
+.nums b{display:block;font:400 22px Marcellus,serif;color:var(--ink)}
+.wk{display:flex;gap:6px;margin-top:10px;font-size:12px;color:var(--mute);align-items:center;flex-wrap:wrap}
+.wk span{padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+.wk span.d{background:#0e5a61;color:#fff;border-color:#0e5a61}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(200,162,76,.18);color:var(--gold2)}
+.tag.r{background:light-dark(#fbe9e6,#3a1f1b);color:var(--bad)}
+.del{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;cursor:pointer;margin-top:10px;padding:6px 0;min-height:36px}
+.empty{text-align:center;color:var(--mute);padding:30px;background:var(--card);border:1px dashed var(--line);border-radius:18px}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><span>TEAM SYNERGIE · Espace marraine</span><span id="who"></span></div>
+  <h1>Suivi de mon équipe</h1>
+  <p>Les recrues qui ont activé le partage dans Mon Envol.</p>
+</div></header>
+<main class="wrap">
+  <section id="v-login" class="login" hidden>
+    <h2>Connexion</h2>
+    <p>Cet espace est réservé à la responsable d'équipe.</p>
+    <button class="btn" id="b-login" type="button">Se connecter avec Google</button>
+    <p class="msg" id="login-msg"></p>
+  </section>
+  <section id="v-dash" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar">
+      <div class="filters" id="filters"></div>
+      <div style="display:flex;gap:8px;align-items:center"><label for="sort" class="sub">Trier par</label><select id="sort"><option value="act">Dernière activité</option><option value="pct">Progression</option><option value="sales">Ventes</option><option value="start">Date de départ</option><option value="name">Prénom</option></select></div>
+    </div>
+    <div class="grid" id="list"></div>
+    <p class="foot"><button class="hbtn" style="color:var(--ink);border-color:var(--line);background:var(--card)" id="b-refresh" type="button">Actualiser</button><br><br>Seuls des chiffres sont partagés par les recrues, jamais leurs contacts ni leurs notes.</p>
+  </section>
+  <p class="empty" id="loading">Chargement…</p>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,deleteDoc,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyBfDrGANPt3DPan6fa7-g2xQ3b_frZTV_A",authDomain:"mon-carnet-pro-31622.firebaseapp.com",projectId:"mon-carnet-pro-31622",storageBucket:"mon-carnet-pro-31622.firebasestorage.app",messagingSenderId:"236204356489",appId:"1:236204356489:web:dfbc3b799896ab0669e758"};
+const ADMIN="bulledeclats.chogan@gmail.com";
+const app=initializeApp(cfg,"envoladmin");const auth=getAuth(app);const db=getFirestore(app);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number.isFinite(+v)?+v:0;
+const eur=n=>num(n).toLocaleString('fr-FR',{maximumFractionDigits:2})+' €';
+let rows=[],filter='all';
+
+function show(v){$('#loading').hidden=true;$('#v-login').hidden=v!=='login';$('#v-dash').hidden=v!=='dash'}
+$('#b-login').addEventListener('click',async()=>{
+  $('#login-msg').textContent='';
+  const p=new GoogleAuthProvider();p.setCustomParameters({login_hint:ADMIN});
+  try{await signInWithPopup(auth,p)}catch(e){
+    if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,p);
+    $('#login-msg').textContent=e.code==='auth/unauthorized-domain'?'Ce site n\'est pas autorisé dans Firebase (voir le guide : domaines autorisés).':e.code==='auth/operation-not-allowed'?'La connexion Google n\'est pas activée dans Firebase (voir le guide).':'Connexion impossible : '+(e.code||e.message);
+  }
+});
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth,async u=>{
+  if(!u){$('#who').innerHTML='';show('login');return}
+  $('#who').innerHTML=`<button class="hbtn" id="b-out" type="button">Déconnexion</button>`;
+  $('#b-out').onclick=()=>signOut(auth);
+  if((u.email||'').toLowerCase()!==ADMIN){show('login');$('#login-msg').textContent='Ce compte ('+u.email+') n\'a pas accès à cet espace.';return}
+  await load();
+});
+async function load(){
+  try{
+    const snap=await getDocs(collection(db,'envol'));
+    rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    show('dash');render();
+  }catch(e){show('login');$('#login-msg').textContent=e.code==='permission-denied'?'Accès refusé : vérifie que les règles Firestore du guide sont bien publiées.':'Chargement impossible : '+(e.code||e.message)}
+}
+$('#b-refresh').addEventListener('click',load);
+
+const daysSince=r=>{const t=r.updatedAt&&r.updatedAt.toDate?r.updatedAt.toDate():null;return t?Math.floor((Date.now()-t.getTime())/864e5):999};
+const lastTxt=r=>{const d=daysSince(r);if(d===999)return'jamais';if(d===0)return'aujourd\'hui';if(d===1)return'hier';return'il y a '+d+' j'};
+const cls=r=>{const d=daysSince(r);return d<=2?'ok':d<=5?'warn':'bad'};
+const FIL=[['all','Toutes'],['call','À appeler'],['case','Mallette OK'],['done','Parcours fini']];
+const match=r=>filter==='all'||(filter==='call'&&daysSince(r)>=5&&num(r.pct)<100)||(filter==='case'&&r.caseDone)||(filter==='done'&&num(r.pct)>=100);
+function render(){
+  const n=rows.length,act=rows.filter(r=>daysSince(r)<=7).length,sales=rows.reduce((s,r)=>s+num(r.sales),0),cases=rows.filter(r=>r.caseDone).length,call=rows.filter(r=>daysSince(r)>=5&&num(r.pct)<100).length;
+  $('#kpis').innerHTML=[[n,'recrues suivies'],[act,'actives cette semaine'],[sales,'parfums vendus en tout'],[cases,'mallettes rentabilisées'],[call,'à appeler (5 j sans activité)']].map(k=>`<div><b>${k[0]}</b>${esc(k[1])}</div>`).join('');
+  $('#filters').innerHTML=FIL.map(([k,l])=>`<button type="button" data-f="${k}" class="${filter===k?'on':''}">${esc(l)}</button>`).join('');
+  const s=$('#sort').value;
+  const L=rows.filter(match).sort((a,b)=>s==='act'?daysSince(b)-daysSince(a):s==='pct'?num(b.pct)-num(a.pct):s==='sales'?num(b.sales)-num(a.sales):s==='start'?String(b.start).localeCompare(String(a.start)):String(a.name).localeCompare(String(b.name),'fr'));
+  $('#list').innerHTML=L.length?L.map(r=>{
+    const d=daysSince(r),c=cls(r);
+    const tags=[];if(r.caseDone)tags.push(['Mallette rentabilisée 🎉','']);if(num(r.pct)>=100)tags.push(['Parcours terminé','']);if(d>=5&&num(r.pct)<100)tags.push(['À appeler','r']);if(num(r.contacts)<20&&num(r.day)>=6)tags.push(['Liste de noms < 20','r']);if(num(r.sales)===0&&num(r.day)>=14)tags.push(['Pas encore de vente','r']);
+    const st=r.start?new Date(r.start+'T00:00:00').toLocaleDateString('fr-FR'):'—';
+    return `<article class="m ${c==='bad'&&num(r.pct)<100?'alert':''}">
+      <div class="mh"><div><h3>${esc(r.name||'Sans prénom')}</h3><div class="sub">Départ le ${esc(st)} · jour ${num(r.day)} sur 30${r.marraine?' · marraine : '+esc(r.marraine):''}</div></div><span class="act ${c}">${esc(lastTxt(r))}</span></div>
+      <div class="prog"><i style="width:${Math.min(100,num(r.pct))}%"></i></div>
+      <div class="pl"><span>Parcours</span><span>${num(r.pct)} % · ${num(r.done)} / ${num(r.total)} étapes</span></div>
+      <div class="nums">
+        <div><b>${num(r.contacts)}</b>noms</div><div><b>${num(r.contacted)}</b>contactées</div><div><b>${num(r.tested)}</b>ont senti</div>
+        <div><b>${num(r.clients)}</b>clientes</div><div><b>${num(r.sales)}</b>ventes</div><div><b>${eur(r.profit)}</b>bénéfice</div>
+        <div><b>${num(r.posts)}</b>posts</div><div><b>${num(r.relances)}</b>relances</div><div><b>${num(r.badges)}</b>badges</div>
+      </div>
+      <div class="wk">Semaines : ${(Array.isArray(r.weeks)?r.weeks:[]).map((w,i)=>`<span class="${w?'d':''}">S${i+1}${w?' ✓':''}</span>`).join('')}</div>
+      ${tags.length?`<div class="tags">${tags.map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div>`:''}
+      <button class="del" type="button" data-del="${esc(r.id)}">Retirer cette fiche</button>
+    </article>`}).join(''):`<p class="empty">${rows.length?'Aucune recrue dans ce filtre.':'Aucune recrue pour l\'instant. Elles apparaîtront ici dès qu\'elles activeront « Partager ma progression » dans Mon Envol.'}</p>`;
+}
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;render()});
+$('#sort').addEventListener('change',render);
+$('#list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer : retirer définitivement cette fiche (en double ou ancienne) ?';return}
+  try{await deleteDoc(doc(db,'envol',b.dataset.del));rows=rows.filter(r=>r.id!==b.dataset.del);render()}catch(err){b.textContent='Suppression impossible : '+(err.code||err.message)}
+});
+</script>
+</body>
+</html>
