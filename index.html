@@ -152,6 +152,12 @@ details.fiche p{margin:0 0 10px}
 .fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
 .fam div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:14px}.fam b{display:block;color:var(--hl)}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.choose{display:grid;gap:10px;margin-top:8px}
+.choose button{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;cursor:pointer;font:inherit;min-height:64px}
+.choose button:hover,.choose button:focus-visible{border-color:var(--gold)}
+.choose b{display:block;font:400 22px Marcellus,Georgia,serif;color:var(--hl)}.choose span{color:var(--mute);font-size:15px}
+.cyc{background:linear-gradient(160deg,#12707a,#073539);color:#fff;border-radius:18px;padding:16px 18px;margin:16px 0 0}
+.cyc h3{color:#f3dc9a;font-size:22px;margin-bottom:4px}.cyc p{margin:0 0 10px;color:#d4e7e8}
 .share-box{margin-top:14px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:12px 14px}
 .sw{display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font-size:16px}.sw input{width:24px;height:24px;min-height:0;accent-color:#0e5a61;flex:none}
 .empty{text-align:center;color:var(--mute);padding:16px}
@@ -165,16 +171,26 @@ details.fiche p{margin:0 0 10px}
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="#c8a24c" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
       <div class="in"><div><b id="pct">0 %</b><small id="cnt">0 étape</small></div></div>
     </div>
-    <div><h1>Mon Envol</h1><p>Mes 30 premiers jours de conseillère, étape par étape.</p></div>
+    <div><h1>Mon Envol</h1><p id="sub">Mes 30 premiers jours de conseillère, étape par étape.</p></div>
   </div>
-  <div class="today"><label for="start" style="margin:0;font-weight:600;color:#e3eeee">J'ai commencé le</label><input type="date" id="start"><span id="dayinfo"></span></div>
+  <div class="today"><label for="start" id="startlbl" style="margin:0;font-weight:600;color:#e3eeee">J'ai commencé le</label><input type="date" id="start"><span id="dayinfo"></span></div>
   <p class="enc" id="enc"></p>
 </div></header>
 
 <main class="wrap">
+  <section class="card chooser" id="chooser" hidden>
+    <h2>Bienvenue dans Mon Envol !</h2>
+    <p class="why">Pour te proposer le bon parcours, dis-moi où tu en es :</p>
+    <div class="choose">
+      <button type="button" data-mode="debut"><b>Je débute</b><span>Mes 30 premiers jours : administratif, mallette, premiers contacts, premières ventes.</span></button>
+      <button type="button" data-mode="lancee"><b>Je suis déjà lancée</b><span>Un parcours chaque mois pour relancer mon réseau, vendre, développer et fidéliser.</span></button>
+    </div>
+    <p class="note">Tu pourras changer plus tard dans « Mon cap ».</p>
+  </section>
   <details class="card" id="capbox">
     <summary><h2>Mon cap</h2><span class="ds">Mon pourquoi, mon objectif, ma marraine</span></summary>
     <div class="grid2">
+      <div><label for="f-mode">Mon profil</label><select id="f-mode"><option value="debut">Je débute (30 premiers jours)</option><option value="lancee">Je suis déjà lancée (parcours du mois)</option></select></div>
       <div><label for="f-me">Mon prénom (pour signer mes messages)</label><input id="f-me" placeholder="Prénom"></div>
       <div><label for="f-mar">Ma marraine</label><input id="f-mar" placeholder="Prénom"></div>
       <div><label for="f-tel">Son numéro</label><input id="f-tel" type="tel" placeholder="06 …"></div>
@@ -195,13 +211,14 @@ details.fiche p{margin:0 0 10px}
   <div class="views" role="tablist">
     <button type="button" class="on" data-v="parcours">Parcours</button>
     <button type="button" data-v="contacts">Contacts</button>
-    <button type="button" data-v="mallette">Mallette</button>
+    <button type="button" data-v="mallette" id="tab-m">Mallette</button>
     <button type="button" data-v="messages">Messages</button>
     <button type="button" data-v="posts">Posts</button>
     <button type="button" data-v="stats">Bilan</button>
   </div>
 
   <div class="v on" id="v-parcours">
+    <div id="cycle"></div>
     <nav class="weeks" id="weeks" aria-label="Semaines"></nav>
     <div id="cheer" class="cheer" role="status"></div>
     <div id="content"></div>
@@ -234,7 +251,9 @@ let cfg=Object.assign({mallette:160,prix:35,benef:17.5,objectif:10},store.get('c
 
 /* ---------- Parcours ---------- */
 // [titre, pourquoi, tâches, astuce, {msg, fiche, tab}]
-const WEEKS=[
+const MODE=(store.get('cap',{}).mode)||'';
+const ISL=MODE==='lancee';
+const WEEKS_D=[
  {t:'Semaine 1',h:'Je pose les bases',p:'On prend ses marques, on s\'organise, on prépare.',days:[
   ['Bienvenue et mon pourquoi','Ton pourquoi te portera les jours où tu doutes.',['Je rejoins le groupe de l\'équipe et je me présente en 3 lignes','J\'appelle ma marraine pour notre point de bienvenue','Je remplis « Mon cap » : mon pourquoi, ce que j\'attends, ma phrase motivation'],null,{}],
   ['Mon point administratif','Je démarre proprement et sereinement.',['Je me connecte à mon back-office Chogan et je note mes identifiants','Je vais dans Gestion fiscale et je remplis le formulaire d\'enregistrement VDI','Je demande de l\'aide à ma marraine si je bloque'],'Si tu as déjà été VDI, tu as peut-être déjà un SIRET : renseigne-le. Le choix entre VDI et micro-entreprise dépend de ton activité : parles-en avec ta marraine.',{fiche:'admin'}],
@@ -276,6 +295,49 @@ const WEEKS=[
   ['Bilan avec ma marraine','On regarde ensemble ce qui a marché et la suite.',['Je remplis mon bilan dans l\'onglet Bilan','Je fais le point avec ma marraine (appel ou rendez-vous)'],null,{tab:'stats'}]
  ]}
 ];
+const WEEKS_L=[
+ {t:'Semaine 1',h:'Je fais le point et je relance',p:'On repart sur de bonnes bases pour ce mois.',days:[
+  ['Mon mois commence','Un nouveau mois, un nouvel élan.',['Je relis mon pourquoi dans « Mon cap » et je le mets à jour','Je fixe mon objectif du mois dans l\'onglet Objectif'],null,{tab:'mallette'}],
+  ['Mon bilan de départ','On garde ce qui marche, on change le reste.',['Je regarde ce qui a marché le mois dernier et ce que je veux changer','Je fais un point avec ma marraine'],null,{}],
+  ['Je mets à jour ma liste','Une liste vivante, c\'est des ventes en plus.',['Je mets à jour les statuts de mes contacts','J\'ajoute au moins 10 nouveaux noms'],null,{tab:'contacts'}],
+  ['Je prends des nouvelles de mes clientes','Une cliente suivie revient.',['Je prends des nouvelles de 5 clientes','Je leur parle de la nouveauté ou du parfum du mois'],null,{msg:'apres_livraison'}],
+  ['Je réveille mes contacts dormants','Un « plus tard » peut devenir un « oui ».',['Je recontacte 5 personnes « Plus tard » ou sans réponse','Je leur propose une découverte'],null,{msg:'relance'}],
+  ['Ma vitrine','Une vitrine à jour donne envie.',['Je mets à jour ma photo, ma bio et mes stories à la une','Je prépare mes idées de posts de la semaine'],null,{}],
+  ['Bilan de la semaine 1','Regarde tes actions, pas seulement tes ventes.',['Je fais mon bilan de la semaine 1'],null,{tab:'stats'}]
+ ]},
+ {t:'Semaine 2',h:'Je fais découvrir et je vends',p:'De nouvelles personnes, de nouvelles ventes.',days:[
+  ['Nouveaux contacts','Toujours de nouvelles personnes à rencontrer.',['J\'envoie un message de découverte à 5 nouvelles personnes','Je mets à jour leur statut dans Contacts'],null,{msg:'decouverte'}],
+  ['Je fais tester ma mallette','Guider plutôt que tout faire sentir.',['Je fais sentir ma mallette à au moins 2 personnes','Je note leurs coups de cœur'],null,{fiche:'guider'}],
+  ['Mon offre du mois','Une offre claire se vend mieux.',['Je choisis mon offre du mois avec ma marraine','Je la présente dans un post ou une story'],null,{fiche:'offres'}],
+  ['Je relance avec douceur','Aider à passer à l\'action, sans insister.',['Je relance les personnes qui ont senti les parfums'],null,{msg:'relance_test'}],
+  ['Ma commande groupée','Regrouper les envies, c\'est pratique pour tout le monde.',['Je lance une commande groupée avec une date limite'],null,{msg:'groupee'}],
+  ['Une découverte à domicile','Entre copines, c\'est convivial et efficace.',['Je propose une découverte à domicile à une amie ou une cliente','Je fixe une date'],null,{msg:'vad'}],
+  ['Avis et bilan','Les avis rassurent les prochaines clientes.',['Je demande un avis à mes dernières clientes','Je fais mon bilan de la semaine 2'],null,{msg:'avis_demande'}]
+ ]},
+ {t:'Semaine 3',h:'Je développe',p:'On sort de son cercle habituel.',days:[
+  ['De nouveaux lieux','CSE, mairies, comités des fêtes, commerces.',['Je fais une recherche dans Mon Radar Pro','J\'envoie le message prêt à 3 lieux'],null,{}],
+  ['Mes partenariats','Une idée aujourd\'hui, une collaboration demain.',['Je choisis 2 pistes dans la fiche partenariats','J\'en contacte au moins une'],null,{fiche:'partenariats'}],
+  ['Mon urne à contacts','Récupérer des personnes intéressées sans forcer.',['Je dépose ou je relève mon urne','J\'ajoute les nouveaux contacts dans ma liste'],null,{fiche:'urne'}],
+  ['Les recommandations','Une cliente contente connaît d\'autres clientes.',['Je demande à 3 clientes si elles connaissent quelqu\'un','Je remercie chaque recommandation'],null,{msg:'reco'}],
+  ['Mes preuves','Un avis sincère vaut mille publicités.',['Je publie un avis cliente, avec son autorisation'],null,{}],
+  ['Je me forme','On apprend ensemble.',['Je suis une formation ou je lis un document de l\'équipe','Je partage une astuce dans le groupe'],null,{}],
+  ['Bilan de la semaine 3','Tu avances !',['Je fais mon bilan de la semaine 3','J\'ajuste mon plan avec ma marraine'],null,{tab:'stats'}]
+ ]},
+ {t:'Semaine 4',h:'Je fidélise et je fais grandir',p:'On chouchoute ses clientes et on partage l\'aventure.',days:[
+  ['Relance avant commande','Proposer de réserver le coup de cœur.',['Je préviens les intéressées que je passe ma commande'],null,{msg:'relance_cmd'}],
+  ['Après la livraison','Une cliente suivie revient.',['Je demande à mes clientes ce qu\'elles pensent de leur commande','Je note leurs préférences'],null,{msg:'apres_livraison'}],
+  ['Mon événement','Le moment de briller !',['Je prépare ou je réalise une vente, un atelier ou un stand'],null,{}],
+  ['Je partage l\'opportunité','Et si quelqu\'un cherchait aussi un complément ?',['Je parle de mon activité à 2 personnes qui cherchent un complément','Je les accompagne ou je les mets en lien avec ma marraine'],null,{msg:'opportunite'}],
+  ['J\'accompagne','On grandit ensemble.',['Si j\'ai des recrues, je prends de leurs nouvelles','Je leur partage un outil de la team (Mon Envol, Mon Radar Pro…)'],null,{}],
+  ['Ma routine','Les petites actions régulières créent les grands résultats.',['Je relis la fiche « Ma routine de la semaine »','Je bloque mes créneaux du mois prochain'],null,{fiche:'routine'}],
+  ['Bilan de la semaine 4','Regarde tout ce que tu as fait.',['Je fais mon bilan de la semaine 4'],null,{tab:'stats'}],
+  ['Mes fiertés du mois','Célèbre tes victoires.',['Je note ce dont je suis fière ce mois-ci','Je m\'offre un moment pour moi'],null,{tab:'stats'}]
+ ]},
+ {t:'Jour 30',h:'Bilan du mois',p:'On fait le point et on prépare la suite.',days:[
+  ['Bilan du mois avec ma marraine','On regarde ensemble ce qui a marché et la suite.',['Je remplis mon bilan dans l\'onglet Bilan','Je fais le point avec ma marraine et je fixe mon prochain objectif'],null,{tab:'stats'}]
+ ]}
+];
+const WEEKS=ISL?WEEKS_L:WEEKS_D;
 let n=0;WEEKS.forEach(w=>w.days.forEach(d=>{d.n=++n;d.id='d'+n}));
 const ALL=WEEKS.flatMap(w=>w.days);
 const TOTAL=ALL.reduce((s,d)=>s+d[2].length,0);
@@ -411,7 +473,7 @@ const STORIES=[
  ['Le retour client','Capture d\'un message de cliente, avec son accord et prénom masqué.'],
  ['Conseil ou astuce','Une astuce en une phrase : où vaporiser, comment ranger ses parfums…']
 ];
-const CALSTORY={1:0,2:1,3:2,4:3,5:4,6:5};
+const CALSTORY=ISL?{1:6,2:1,3:2,4:3,5:4,6:9}:{1:0,2:1,3:2,4:3,5:4,6:5};
 const POSTS=[
  [7,'Je me lance','Annonce','Toi souriante avec ta mallette.',null],
  [8,'La réception de ma mallette','Coulisses','Une vidéo ou 3 photos : le carton, l\'ouverture, les flacons alignés.',`📦 Elle est arrivée !
@@ -544,6 +606,24 @@ Ma plus belle réussite : [ta réussite]
 
 Merci à vous ! On continue l'aventure ensemble 💛`]
 ];
+if(ISL){
+  const ov={7:['Le parfum du mois','Coup de cœur','Le flacon du mois, bien mis en valeur.',`✨ Le parfum du mois ✨
+
+Ce mois-ci, je vous fais découvrir [nom du parfum] : [3 mots pour le décrire].
+Parfait pour [occasion, saison].
+
+Envie de le sentir ? Écrivez-moi en privé 😊`],
+   14:['Mon objectif du mois','Objectif','Toi avec ta mallette ou un carnet.',`🎯 Ce mois-ci, mon objectif : [ton objectif].
+
+Et pour ça, j'ai besoin de vous : qui veut découvrir ma mallette ou trouver son parfum signature ? 😉`],
+   30:['Le bilan de mon mois','Bilan','Une photo souvenir du mois.',`Encore un mois bien rempli ! 🎉
+
+Ma plus belle réussite : [ta réussite]
+Ce que je vous réserve le mois prochain : [projet]
+
+Merci pour votre confiance 💛`]};
+  POSTS.forEach(p=>{const o=ov[p[0]];if(o){p[1]=o[0];p[2]=o[1];p[3]=o[2];p[4]=o[3]}});
+}
 const POSTBY={};POSTS.forEach(p=>POSTBY[p[0]]=p);
 let pub=store.get('pub',{});
 const pubN=()=>Object.values(pub).filter(Boolean).length;
@@ -590,6 +670,7 @@ $('#contacts').addEventListener('change',e=>{const el=e.target.closest('[data-k]
 let ventes=store.get('ventes',[]);
 const saveV=()=>store.set('ventes',ventes);
 const benef=()=>ventes.length*cfg.benef;
+const renderM=()=>ISL?renderObjectif():renderMallette();
 function renderMallette(){
   const b=benef(),pct=Math.min(100,b/cfg.mallette*100),ok=b>=cfg.mallette;
   const need=Math.max(0,Math.ceil((cfg.mallette-b)/cfg.benef));
@@ -611,17 +692,32 @@ function renderMallette(){
 }
 $('#mallette').addEventListener('change',e=>{
   const t=e.target;const map={'o-n':'objectif','o-d':'date','o-c':'pc','o-t':'pt','o-p':'pp','o-m':'mallette','o-x':'prix','o-b':'benef'};
-  if(map[t.id]){let v=t.value;if(t.type==='number')v=v===''?'':parseFloat(v);if(['mallette','prix','benef'].includes(map[t.id])&&!(v>0))return;cfg[map[t.id]]=v;store.set('cfg',cfg);if(['mallette','prix','benef'].includes(map[t.id]))renderMallette();return}
+  if(map[t.id]){let v=t.value;if(t.type==='number')v=v===''?'':parseFloat(v);if(['mallette','prix','benef'].includes(map[t.id])&&!(v>0))return;cfg[map[t.id]]=v;store.set('cfg',cfg);if(['mallette','prix','benef'].includes(map[t.id]))renderM();return}
+  if(t.dataset.goal){cfg[t.dataset.goal]=t.value===''?'':parseFloat(t.value);store.set('cfg',cfg);renderM();return}
   const c=t.closest('[data-vk]');if(c){const v=ventes[+c.closest('.item').dataset.i];v[c.dataset.vk]=c.checked;saveV()}
 });
-$('#mallette').addEventListener('submit',e=>{e.preventDefault();const c=$('#v-c').value.trim();if(!c)return;const was=benef()>=cfg.mallette;ventes.unshift({c,f:$('#v-f').value.trim(),pay:false,liv:false,d:new Date().toLocaleDateString('fr-FR')});saveV();renderMallette();if(!was&&benef()>=cfg.mallette)toast('Mallette rentabilisée ! 🎉');else toast(ventes.length===1?'Ta première vente ! 🎉':'Vente ajoutée')});
-$('#mallette').addEventListener('click',e=>{const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){ventes.splice(+d.dataset.vdel,1);saveV();renderMallette()}else{d.dataset.sure=1;d.textContent='Sûre ?';d.style.fontSize='13px'}});
+$('#mallette').addEventListener('submit',e=>{e.preventDefault();const c=$('#v-c').value.trim();if(!c)return;const was=benef()>=cfg.mallette;ventes.unshift({c,f:$('#v-f').value.trim(),pay:false,liv:false,d:new Date().toLocaleDateString('fr-FR'),t:new Date().toISOString().slice(0,10)});saveV();renderM();if(!was&&benef()>=cfg.mallette)toast('Mallette rentabilisée ! 🎉');else toast(ventes.length===1?'Ta première vente ! 🎉':'Vente ajoutée')});
+$('#mallette').addEventListener('click',e=>{const cb=e.target.closest('[data-c]');if(cb){const k=cb.dataset.c;cnt[k]=Math.max(0,(cnt[k]||0)+(+cb.dataset.d));store.set('cnt',cnt);renderM();return}const d=e.target.closest('[data-vdel]');if(!d)return;if(d.dataset.sure){ventes.splice(+d.dataset.vdel,1);saveV();renderM()}else{d.dataset.sure=1;d.textContent='Sûre ?';d.style.fontSize='13px'}});
 
 /* ---------- Bilan, compteurs, badges ---------- */
 let cnt=store.get('cnt',{});
+const monthSales=()=>{const s=$('#start').value||'';return ventes.filter(v=>v.t&&v.t>=s).length};
+function renderObjectif(){
+  const g=k=>+cfg[k]||0;const ms=monthSales();
+  const rows=[['gS','Parfums vendus',ms,null],['gC','Nouvelles clientes',cnt.mc||0,'mc'],['gR','Nouvelles recrues',cnt.mr||0,'mr']];
+  $('#mallette').innerHTML=`<div class="card" style="margin-top:14px"><h2>Mon objectif du mois</h2>
+   <p class="why">Mois ${cfg.cycle||1}, depuis le ${$('#start').value?new Date($('#start').value+'T00:00:00').toLocaleDateString('fr-FR'):'—'}. Fixe tes objectifs, puis suis-les au fil du mois.</p>
+   ${rows.map(([k,l,v,c])=>{const goal=g(k);const pct=goal?Math.min(100,v/goal*100):0;return `<div style="margin:14px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${esc(l)}</b><span class="ds">${v} / ${goal||'?'}${goal&&v>=goal?' · objectif atteint 🎉':''}</span></div><div class="bar"><i style="width:${pct}%"></i></div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="o-${k}" style="margin:0;font-weight:600">Objectif</label><input id="o-${k}" data-goal="${k}" type="number" min="0" value="${goal||''}" style="width:100px">${c?`<button type="button" class="cb" data-c="${c}" data-d="-1" aria-label="Moins">−</button><button type="button" class="cb" data-c="${c}" data-d="1" aria-label="Plus">+</button>`:'<span class="ds">se remplit avec tes ventes ci-dessous</span>'}</div></div>`}).join('')}
+   </div>
+   <div class="card"><h2>Mes ventes</h2>
+   <form class="addf" id="vform"><input id="v-c" placeholder="Cliente" required aria-label="Cliente"><input id="v-f" placeholder="Parfum choisi" aria-label="Parfum choisi"><button class="btn full" type="submit">Ajouter la vente</button></form></div>
+   <div id="vlist">${ventes.length?ventes.map((v,i)=>`<div class="item" data-i="${i}"><div class="t"><div><h4>${esc(v.c)}</h4><small>${esc(v.f||'Parfum non précisé')}${v.d?' · '+esc(v.d):''}${v.t&&v.t>=($('#start').value||'')?' · ce mois-ci':''}</small></div><button class="x" type="button" data-vdel="${i}" aria-label="Supprimer">×</button></div>
+     <div class="checks"><label><input type="checkbox" data-vk="pay" ${v.pay?'checked':''}> Payé</label><label><input type="checkbox" data-vk="liv" ${v.liv?'checked':''}> Livré</label></div></div>`).join(''):'<p class="empty">Ajoute ta prochaine vente ici.</p>'}</div>`;
+}
 let bil=store.get('bilan',{});
 const MANUAL=[['relances','Relances faites'],['avis','Avis clientes reçus'],['partenaires','Partenaires contactés'],['vad','Ventes à domicile, ateliers ou stands']];
-let done=store.get('done',{});
+const DK=ISL?'doneL':'done';let done=store.get(DK,{});
 const dayDone=d=>d[2].every((_,i)=>done[d.id+'-'+i]);
 const weekDone=w=>w.days.every(dayDone);
 const doneN=()=>Object.values(done).filter(Boolean).length;
@@ -633,6 +729,7 @@ const BADGES=[
  ['1re cliente','Ta toute première cliente',()=>cN('Cliente')>=1||ventes.length>=1],
  ['5 ventes','5 parfums vendus',()=>ventes.length>=5],
  ['Mallette rentabilisée','Ton premier grand objectif',()=>benef()>=cfg.mallette],
+ ['Objectif du mois','Ventes du mois atteintes',()=>ISL&&(+cfg.gS>0)&&monthSales()>=+cfg.gS],
  ['Hôtesse','1re vente à domicile ou stand',()=>(cnt.vad||0)>=1],
  ['Partenaire','1er partenaire contacté',()=>(cnt.partenaires||0)>=1],
  ['Visible','7 posts publiés',()=>pubN()>=7],
@@ -663,7 +760,8 @@ const ENC=['Tu n\'as pas besoin d\'être parfaite. Tu as juste besoin de commenc
 
 /* ---------- Parcours : rendu ---------- */
 let open=store.get('open',null);
-function curDay(){const s=$('#start').value;if(!s)return null;const d=Math.floor((Date.now()-new Date(s+'T00:00:00').getTime())/864e5)+1;return Math.max(1,Math.min(30,d))}
+function rawDay(){const s=$('#start').value;if(!s)return null;return Math.floor((Date.now()-new Date(s+'T00:00:00').getTime())/864e5)+1}
+function curDay(){const d=rawDay();return d==null?null:Math.max(1,Math.min(30,d))}
 function renderTop(){
   const c=doneN();const p=Math.round(c/TOTAL*100);
   $('#pct').textContent=p+' %';$('#cnt').textContent=c+' / '+TOTAL+' étapes';
@@ -692,7 +790,7 @@ function cheer(msg,sub){const c=$('#cheer');c.innerHTML=`<h3>${esc(msg)}</h3><p>
 function showView(v){
   document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
-  ({messages:renderMsgs,posts:renderPosts,stats:renderStats,contacts:renderContacts,mallette:renderMallette,parcours:()=>{renderWeeks();renderContent()}})[v]();
+  ({messages:renderMsgs,posts:renderPosts,stats:renderStats,contacts:renderContacts,mallette:renderM,parcours:()=>{renderWeeks();renderContent()}})[v]();
   const b=document.querySelector(`.views [data-v="${v}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest'});
   window.scrollTo({top:document.querySelector('.views').getBoundingClientRect().top+scrollY-8});
 }
@@ -714,7 +812,7 @@ $('#content').addEventListener('change',e=>{
   const cb=e.target.closest('input[data-k]');if(!cb)return;
   const w=WEEKS[wkOn];const wasW=weekDone(w);
   const d=ALL.find(x=>cb.dataset.k.startsWith(x.id+'-'));const wasD=dayDone(d);
-  done[cb.dataset.k]=cb.checked;store.set('done',done);
+  done[cb.dataset.k]=cb.checked;store.set(DK,done);
   cb.closest('.task').classList.toggle('c',cb.checked);
   const el=$('#'+d.id);el.classList.toggle('done',dayDone(d));
   el.querySelector('.ds').textContent=(curDay()===d.n?'Aujourd\'hui · ':'')+d[2].filter((_,j)=>done[d.id+'-'+j]).length+' / '+d[2].length;
@@ -764,7 +862,8 @@ function summary(){
     contacts:contacts.length,contacted:contacted(),tested:cN('A senti la mallette')+cN('Relancée')+cN('Cliente'),clients:cN('Cliente'),
     sales:ventes.length,profit:Math.round(benef()*100)/100,caseDone:benef()>=cfg.mallette,posts:pubN(),
     relances:cnt.relances||0,avis:cnt.avis||0,partners:cnt.partenaires||0,events:cnt.vad||0,
-    badges:BADGES.filter(b=>b[2]()).length,weeks:WEEKS.slice(0,4).map(weekDone)};
+    badges:BADGES.filter(b=>b[2]()).length,weeks:WEEKS.slice(0,4).map(weekDone),
+    mode:ISL?'lancee':'debut',cycle:+cfg.cycle||1,monthSales:monthSales(),monthGoal:+cfg.gS||0};
 }
 const sst=t=>{$('#sync-st').textContent=t};
 let syncT;
@@ -788,6 +887,29 @@ $('#f-share').addEventListener('change',async e=>{
 });
 $('#f-me').addEventListener('input',syncSoon);$('#f-mar').addEventListener('input',syncSoon);
 if(cap.share)setTimeout(doSync,1500);
+
+/* ---------- Profil et cycle ---------- */
+if(ISL){$('#tab-m').textContent='Objectif';$('#sub').textContent='Mon parcours du mois · mois '+(+cfg.cycle||1)+'.';$('#startlbl').textContent='Mon mois a commencé le'}
+$('#f-mode').value=ISL?'lancee':'debut';
+function setMode(m){cap.mode=m;store.set('cap',cap);if(m==='lancee'&&!cfg.cycle){cfg.cycle=1;store.set('cfg',cfg)}location.reload()}
+$('#f-mode').addEventListener('change',e=>{if(e.target.value===(ISL?'lancee':'debut'))return;setMode(e.target.value)});
+if(!MODE){$('#chooser').hidden=false;$('#capbox').open=false}
+$('#chooser').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode==='lancee'){$('#start').value=new Date().toISOString().slice(0,10);store.set('start',$('#start').value)}setMode(b.dataset.mode)});
+function renderCycle(){
+  const r=rawDay();const el=$('#cycle');
+  if(!r||r<=30){el.innerHTML='';return}
+  el.innerHTML=ISL?`<div class="cyc"><h3>Ton mois est terminé 🎉</h3><p>Fais ton bilan du mois, puis lance le suivant : ton parcours repart du jour 1 avec un nouvel objectif.</p><button class="btn" type="button" id="b-next">Commencer un nouveau mois</button></div>`
+   :`<div class="cyc"><h3>Tes 30 premiers jours sont terminés 🎉</h3><p>Bravo ! Pour continuer, passe au profil « Je suis déjà lancée » : un nouveau parcours chaque mois.</p><button class="btn" type="button" id="b-next">Passer au parcours du mois</button></div>`;
+  $('#b-next').onclick=()=>{
+    const hist=store.get('hist',[]);hist.push({mode:ISL?'lancee':'debut',cycle:+cfg.cycle||1,start:$('#start').value,pct:Math.round(doneN()/TOTAL*100),sales:ISL?monthSales():ventes.length,bilan:bil});store.set('hist',hist);
+    const today=new Date().toISOString().slice(0,10);store.set('start',today);
+    store.set('doneL',{});store.set('pub',{});store.set('bilan',{});cnt.mc=0;cnt.mr=0;store.set('cnt',cnt);
+    cfg.cycle=ISL?(+cfg.cycle||1)+1:1;store.set('cfg',cfg);store.set('open',null);
+    if(!ISL){cap.mode='lancee';store.set('cap',cap)}
+    location.reload();
+  };
+}
+renderCycle();
 
 renderFiches();goCur();renderTop();
 }

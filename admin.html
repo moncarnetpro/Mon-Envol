@@ -137,25 +137,25 @@ $('#b-refresh').addEventListener('click',load);
 const daysSince=r=>{const t=r.updatedAt&&r.updatedAt.toDate?r.updatedAt.toDate():null;return t?Math.floor((Date.now()-t.getTime())/864e5):999};
 const lastTxt=r=>{const d=daysSince(r);if(d===999)return'jamais';if(d===0)return'aujourd\'hui';if(d===1)return'hier';return'il y a '+d+' j'};
 const cls=r=>{const d=daysSince(r);return d<=2?'ok':d<=5?'warn':'bad'};
-const FIL=[['all','Toutes'],['call','À appeler'],['case','Mallette OK'],['done','Parcours fini']];
-const match=r=>filter==='all'||(filter==='call'&&daysSince(r)>=5&&num(r.pct)<100)||(filter==='case'&&r.caseDone)||(filter==='done'&&num(r.pct)>=100);
+const FIL=[['all','Toutes'],['new','Débutantes'],['old','Déjà lancées'],['call','À appeler'],['case','Mallette OK'],['done','Parcours fini']];
+const match=r=>filter==='all'||(filter==='new'&&r.mode!=='lancee')||(filter==='old'&&r.mode==='lancee')||(filter==='call'&&daysSince(r)>=5&&num(r.pct)<100)||(filter==='case'&&r.caseDone)||(filter==='done'&&num(r.pct)>=100);
 function render(){
   const n=rows.length,act=rows.filter(r=>daysSince(r)<=7).length,sales=rows.reduce((s,r)=>s+num(r.sales),0),cases=rows.filter(r=>r.caseDone).length,call=rows.filter(r=>daysSince(r)>=5&&num(r.pct)<100).length;
-  $('#kpis').innerHTML=[[n,'recrues suivies'],[act,'actives cette semaine'],[sales,'parfums vendus en tout'],[cases,'mallettes rentabilisées'],[call,'à appeler (5 j sans activité)']].map(k=>`<div><b>${k[0]}</b>${esc(k[1])}</div>`).join('');
+  $('#kpis').innerHTML=[[n,'recrues suivies'],[act,'actives cette semaine'],[sales,'parfums vendus en tout'],[cases,'mallettes rentabilisées'],[rows.filter(r=>r.mode==='lancee').length,'en parcours mensuel'],[call,'à appeler (5 j sans activité)']].map(k=>`<div><b>${k[0]}</b>${esc(k[1])}</div>`).join('');
   $('#filters').innerHTML=FIL.map(([k,l])=>`<button type="button" data-f="${k}" class="${filter===k?'on':''}">${esc(l)}</button>`).join('');
   const s=$('#sort').value;
   const L=rows.filter(match).sort((a,b)=>s==='act'?daysSince(b)-daysSince(a):s==='pct'?num(b.pct)-num(a.pct):s==='sales'?num(b.sales)-num(a.sales):s==='start'?String(b.start).localeCompare(String(a.start)):String(a.name).localeCompare(String(b.name),'fr'));
   $('#list').innerHTML=L.length?L.map(r=>{
     const d=daysSince(r),c=cls(r);
-    const tags=[];if(r.caseDone)tags.push(['Mallette rentabilisée 🎉','']);if(num(r.pct)>=100)tags.push(['Parcours terminé','']);if(d>=5&&num(r.pct)<100)tags.push(['À appeler','r']);if(num(r.contacts)<20&&num(r.day)>=6)tags.push(['Liste de noms < 20','r']);if(num(r.sales)===0&&num(r.day)>=14)tags.push(['Pas encore de vente','r']);
+    const L2=r.mode==='lancee';const tags=[];if(L2)tags.push(['Déjà lancée · mois '+num(r.cycle||1),'']);if(L2&&num(r.monthGoal)>0&&num(r.monthSales)>=num(r.monthGoal))tags.push(['Objectif du mois atteint 🎉','']);if(r.caseDone&&!L2)tags.push(['Mallette rentabilisée 🎉','']);if(num(r.pct)>=100)tags.push(['Parcours terminé','']);if(d>=5&&num(r.pct)<100)tags.push(['À appeler','r']);if(num(r.contacts)<20&&num(r.day)>=6)tags.push(['Liste de noms < 20','r']);if(!L2&&num(r.sales)===0&&num(r.day)>=14)tags.push(['Pas encore de vente','r']);
     const st=r.start?new Date(r.start+'T00:00:00').toLocaleDateString('fr-FR'):'—';
     return `<article class="m ${c==='bad'&&num(r.pct)<100?'alert':''}">
-      <div class="mh"><div><h3>${esc(r.name||'Sans prénom')}</h3><div class="sub">Départ le ${esc(st)} · jour ${num(r.day)} sur 30${r.marraine?' · marraine : '+esc(r.marraine):''}</div></div><span class="act ${c}">${esc(lastTxt(r))}</span></div>
+      <div class="mh"><div><h3>${esc(r.name||'Sans prénom')}</h3><div class="sub">${L2?'Mois commencé le':'Départ le'} ${esc(st)} · jour ${num(r.day)} sur 30${r.marraine?' · marraine : '+esc(r.marraine):''}</div></div><span class="act ${c}">${esc(lastTxt(r))}</span></div>
       <div class="prog"><i style="width:${Math.min(100,num(r.pct))}%"></i></div>
       <div class="pl"><span>Parcours</span><span>${num(r.pct)} % · ${num(r.done)} / ${num(r.total)} étapes</span></div>
       <div class="nums">
         <div><b>${num(r.contacts)}</b>noms</div><div><b>${num(r.contacted)}</b>contactées</div><div><b>${num(r.tested)}</b>ont senti</div>
-        <div><b>${num(r.clients)}</b>clientes</div><div><b>${num(r.sales)}</b>ventes</div><div><b>${eur(r.profit)}</b>bénéfice</div>
+        <div><b>${num(r.clients)}</b>clientes</div>${L2?`<div><b>${num(r.monthSales)}${num(r.monthGoal)?' / '+num(r.monthGoal):''}</b>ventes du mois</div><div><b>${num(r.sales)}</b>ventes en tout</div>`:`<div><b>${num(r.sales)}</b>ventes</div><div><b>${eur(r.profit)}</b>bénéfice</div>`}
         <div><b>${num(r.posts)}</b>posts</div><div><b>${num(r.relances)}</b>relances</div><div><b>${num(r.badges)}</b>badges</div>
       </div>
       <div class="wk">Semaines : ${(Array.isArray(r.weeks)?r.weeks:[]).map((w,i)=>`<span class="${w?'d':''}">S${i+1}${w?' ✓':''}</span>`).join('')}</div>

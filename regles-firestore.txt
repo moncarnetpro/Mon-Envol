@@ -19,7 +19,7 @@ service cloud.firestore {
     match /envol/{uid} {
       allow read, delete: if isOwner(uid) || isAdmin();
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['v','name','marraine','start','day','done','total','pct','contacts','contacted','tested','clients','sales','profit','caseDone','posts','relances','avis','partners','events','badges','weeks','updatedAt'])
+        && request.resource.data.keys().hasOnly(['v','name','marraine','start','day','done','total','pct','contacts','contacted','tested','clients','sales','profit','caseDone','posts','relances','avis','partners','events','badges','weeks','mode','cycle','monthSales','monthGoal','updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 40;
     }
