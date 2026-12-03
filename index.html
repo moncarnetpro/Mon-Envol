@@ -203,7 +203,9 @@ details.fiche p{margin:0 0 10px}
     <label for="f-err">L'erreur que je veux éviter en priorité</label><input id="f-err" placeholder="Voir la fiche « Les erreurs à éviter »">
     <div class="share-box">
       <label class="sw"><input type="checkbox" id="f-share"><span>Partager ma progression avec ma marraine</span></label>
-      <p class="note">Seuls des <b>chiffres</b> sont partagés : jour du parcours, progression, nombre de contacts, de clientes, de ventes, de posts, badges. <b>Jamais</b> les prénoms de tes contacts, tes notes ni tes textes. Tu peux arrêter quand tu veux : tes données partagées sont alors effacées.</p>
+      <p class="note">Seuls des <b>chiffres</b> sont partagés : jour du parcours, progression, nombre de contacts, de clientes, de ventes, de posts, badges. <b>Jamais</b> les prénoms de tes contacts ni tes notes sur eux. Tu peux arrêter quand tu veux : tes données partagées sont alors effacées.</p>
+      <label class="sw" style="margin-top:10px"><input type="checkbox" id="f-sharetxt"><span>Partager aussi mes réponses écrites</span></label>
+      <p class="note">Facultatif. Ta marraine verra ce que tu écris dans « Mon cap » (ton pourquoi, ton objectif, ta phrase motivation…) et dans tes bilans de semaine, pour mieux t'aider. Décoche quand tu veux : tes réponses partagées sont effacées.</p>
       <p class="note" id="sync-st"></p>
     </div>
   </details>
@@ -242,7 +244,7 @@ details.fiche p{margin:0 0 10px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let syncSoon=()=>{};
-const store={get(k,d){try{const v=localStorage.getItem('env_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('env_'+k,JSON.stringify(v))}catch(e){}if(!['theme','open','msg','bilan'].includes(k))syncSoon()}};
+const store={get(k,d){try{const v=localStorage.getItem('env_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('env_'+k,JSON.stringify(v))}catch(e){}if(!['theme','open','msg'].includes(k)&&(k!=='bilan'||(store.get('cap',{}).shareTxt)))syncSoon()}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)};
 const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
 
@@ -855,6 +857,11 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint)}
 paint();
 
 /* ---------- Partage avec la marraine ---------- */
+function answers(){
+  const cut=(v,n)=>String(v||'').trim().slice(0,n||1500);
+  const b={};Object.entries(bil).forEach(([k,v])=>{if(String(v||'').trim())b[k]=cut(v)});
+  return {why:cut(cap.why),apports:(cap.ap||[]).slice(0,10),goal:cut(cap.goal),moti:cut(cap.moti,300),err:cut(cap.err,300),bilans:b};
+}
 function summary(){
   const cd=curDay();
   return {v:1,name:(cap.me||'').trim().slice(0,40),marraine:(cap.mar||'').trim().slice(0,40),start:$('#start').value||'',day:cd||0,
@@ -863,7 +870,8 @@ function summary(){
     sales:ventes.length,profit:Math.round(benef()*100)/100,caseDone:benef()>=cfg.mallette,posts:pubN(),
     relances:cnt.relances||0,avis:cnt.avis||0,partners:cnt.partenaires||0,events:cnt.vad||0,
     badges:BADGES.filter(b=>b[2]()).length,weeks:WEEKS.slice(0,4).map(weekDone),
-    mode:ISL?'lancee':'debut',cycle:+cfg.cycle||1,monthSales:monthSales(),monthGoal:+cfg.gS||0};
+    mode:ISL?'lancee':'debut',cycle:+cfg.cycle||1,monthSales:monthSales(),monthGoal:+cfg.gS||0,
+    ...(cap.shareTxt?{answers:answers()}:{})};
 }
 const sst=t=>{$('#sync-st').textContent=t};
 let syncT;
@@ -886,6 +894,10 @@ $('#f-share').addEventListener('change',async e=>{
   }
 });
 $('#f-me').addEventListener('input',syncSoon);$('#f-mar').addEventListener('input',syncSoon);
+$('#f-sharetxt').checked=!!cap.shareTxt;
+$('#f-sharetxt').disabled=!cap.share;
+$('#f-share').addEventListener('change',e=>{$('#f-sharetxt').disabled=!e.target.checked;if(!e.target.checked){$('#f-sharetxt').checked=false;cap.shareTxt=false;store.set('cap',cap)}});
+$('#f-sharetxt').addEventListener('change',e=>{cap.shareTxt=e.target.checked;store.set('cap',cap);sst(e.target.checked?'Tes réponses seront partagées avec ta marraine.':'Tes réponses ne sont plus partagées.');doSync()});
 if(cap.share)setTimeout(doSync,1500);
 
 /* ---------- Profil et cycle ---------- */

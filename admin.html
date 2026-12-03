@@ -69,6 +69,10 @@ select{font:15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(200,162,76,.18);color:var(--gold2)}
 .tag.r{background:light-dark(#fbe9e6,#3a1f1b);color:var(--bad)}
+.ans{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.ans summary{cursor:pointer;font-weight:700;color:var(--hl);min-height:40px;display:flex;align-items:center}
+.ans h4{font:400 18px Marcellus,Georgia,serif;margin:12px 0 4px;color:var(--gold2)}
+.qa{margin:8px 0}.qa b{display:block;font-size:13px;color:var(--mute)}.qa p{margin:2px 0 0;white-space:pre-wrap}
 .del{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;cursor:pointer;margin-top:10px;padding:6px 0;min-height:36px}
 .empty{text-align:center;color:var(--mute);padding:30px;background:var(--card);border:1px dashed var(--line);border-radius:18px}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
@@ -101,7 +105,7 @@ select{font:15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:
       <div style="display:flex;gap:8px;align-items:center"><label for="sort" class="sub">Trier par</label><select id="sort"><option value="act">Dernière activité</option><option value="pct">Progression</option><option value="sales">Ventes</option><option value="start">Date de départ</option><option value="name">Prénom</option></select></div>
     </div>
     <div class="grid" id="list"></div>
-    <p class="foot"><button class="hbtn" style="color:var(--ink);border-color:var(--line);background:var(--card)" id="b-refresh" type="button">Actualiser</button><br><br>Seuls des chiffres sont partagés par les recrues, jamais leurs contacts ni leurs notes.</p>
+    <p class="foot"><button class="hbtn" style="color:var(--ink);border-color:var(--line);background:var(--card)" id="b-refresh" type="button">Actualiser</button><br><br>Les recrues partagent leurs chiffres, et leurs réponses écrites seulement si elles l'ont choisi. Jamais leurs contacts.</p>
   </section>
   <p class="empty" id="loading">Chargement…</p>
 </main>
@@ -166,6 +170,17 @@ $('#b-refresh').addEventListener('click',load);
 const daysSince=r=>{const t=r.updatedAt&&r.updatedAt.toDate?r.updatedAt.toDate():null;return t?Math.floor((Date.now()-t.getTime())/864e5):999};
 const lastTxt=r=>{const d=daysSince(r);if(d===999)return'jamais';if(d===0)return'aujourd\'hui';if(d===1)return'hier';return'il y a '+d+' j'};
 const cls=r=>{const d=daysSince(r);return d<=2?'ok':d<=5?'warn':'bad'};
+const BQ={ok:'Ce qui a bien fonctionné',ameliorer:'Ce qu\'elle veut améliorer',obj:'Objectif de la semaine suivante'};
+const FQ={fiere:'Ce dont elle est fière',victoires:'Ses petites victoires',appris:'Ce qu\'elle a appris',merci:'Merci à…',vision:'Sa vision pour la suite'};
+function answersHTML(a){
+  if(!a||typeof a!=='object')return '';
+  const qa=(l,v)=>v&&String(v).trim()?`<div class="qa"><b>${esc(l)}</b><p>${esc(v)}</p></div>`:'';
+  let h=qa('Pourquoi elle se lance',a.why)+(Array.isArray(a.apports)&&a.apports.length?qa('Ce qu\'elle attend de l\'activité',a.apports.join(', ')):'')+qa('Son objectif',a.goal)+qa('Sa phrase motivation',a.moti)+qa('L\'erreur qu\'elle veut éviter',a.err);
+  const b=a.bilans&&typeof a.bilans==='object'?a.bilans:{};
+  for(let w=1;w<=4;w++){const part=Object.keys(BQ).map(k=>qa(BQ[k],b['w'+w+'-'+k])).join('');if(part)h+=`<h4>Bilan semaine ${w}</h4>`+part}
+  const f=Object.keys(FQ).map(k=>qa(FQ[k],b['f-'+k])).join('');if(f)h+='<h4>Fiertés et bilan du mois</h4>'+f;
+  return `<details class="ans"><summary>💬 Voir ses réponses</summary>${h||'<p class="sub">Elle partage ses réponses, mais n\'a encore rien écrit.</p>'}</details>`;
+}
 const FIL=[['all','Toutes'],['new','Débutantes'],['old','Déjà lancées'],['call','À appeler'],['case','Mallette OK'],['done','Parcours fini']];
 const match=r=>filter==='all'||(filter==='new'&&r.mode!=='lancee')||(filter==='old'&&r.mode==='lancee')||(filter==='call'&&daysSince(r)>=5&&num(r.pct)<100)||(filter==='case'&&r.caseDone)||(filter==='done'&&num(r.pct)>=100);
 function render(){
@@ -189,6 +204,7 @@ function render(){
       </div>
       <div class="wk">Semaines : ${(Array.isArray(r.weeks)?r.weeks:[]).map((w,i)=>`<span class="${w?'d':''}">S${i+1}${w?' ✓':''}</span>`).join('')}</div>
       ${tags.length?`<div class="tags">${tags.map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div>`:''}
+      ${answersHTML(r.answers)}
       <button class="del" type="button" data-del="${esc(r.id)}">Retirer cette fiche</button>
     </article>`}).join(''):`<p class="empty">${rows.length?'Aucune recrue dans ce filtre.':'Aucune recrue pour l\'instant. Elles apparaîtront ici dès qu\'elles activeront « Partager ma progression » dans Mon Envol.'}</p>`;
 }
